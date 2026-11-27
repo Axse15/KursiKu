@@ -1,413 +1,413 @@
-@import "tailwindcss";
-
-/*
-  Tema "Neobrutalism lembut + bento": bingkai tebal 2px, bayangan keras tapi kecil, warna pastel,
-  dan tata letak kotak-kotak (bento) dengan ukuran berbeda. Judul memakai Bricolage Grotesque, isi memakai Instrument Sans.
-  "Lembut" artinya: sudut membulat, warna pastel (bukan neon), bayangan 3px, tanpa miring-miring atau huruf kapital semua.
-
-  Warna dipakai lewat nama peran (bg-page, text-muted, border-edge, bg-tile-yellow, ...), bukan angka warna,
-  supaya tema terang cukup mengganti nilai variabel di blok [data-theme="light"] di bawah.
-  Tema gelap adalah bawaan. Kontras teks sudah dihitung >= 4.5:1 di kedua tema.
-*/
-@theme {
-  --font-sans: "Instrument Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-display: "Bricolage Grotesque", "Instrument Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
-
-  --radius-md: 0.5rem;
-  --radius-lg: 0.75rem;
-  --radius-xl: 1rem;
-  --radius-2xl: 1.25rem;
-  --radius-3xl: 1.75rem;
-
-  --color-page: #13111f;
-  --color-panel: #1e1b33;
-  --color-raised: #2a2647;
-  --color-line: #38335c;
-  --color-line-strong: #4d4780;
-  --color-line-hover: #7a73b5;
-  --color-field: #8e88bd;
-  --color-edge: #e9e3f7; /* bingkai tebal kartu */
-
-  --color-ink: #f6f2e8;
-  --color-ink-2: #ddd8ea;
-  --color-muted: #b0abc9;
-  --color-faint: #9c97bb;
-
-  --color-accent: #ff6b86;
-  --color-accent-hover: #ff4f70;
-  --color-accent-ink: #ff8fa4;
-  --color-on-accent: #14122b;
-
-  /* petak pastel bento (gelap: versi redup, teks tetap terang) */
-  --color-tile-yellow: #4a3f16;
-  --color-tile-pink: #4d2036;
-  --color-tile-blue: #1c3752;
-  --color-tile-green: #1d4130;
-  --color-tile-lilac: #372b5e;
-  --color-tile-orange: #4b2f18;
-
-  --color-warn-bg: rgb(251 191 36 / 0.1);
-  --color-warn-line: rgb(251 191 36 / 0.5);
-  --color-warn: #fcd34d;
-  --color-danger-bg: rgb(127 29 29 / 0.3);
-  --color-danger-line: rgb(248 113 113 / 0.5);
-  --color-danger: #fca5a5;
-  --color-ok-bg: rgb(4 47 36 / 0.5);
-  --color-ok: #6ee7b7;
-
-  --shadow-nb: 3px 3px 0 0 var(--color-edge);
-  --shadow-nb-lg: 5px 5px 0 0 var(--color-edge);
-}
-
-:root[data-theme="light"] {
-  --color-page: #f7f3ea;
-  --color-panel: #ffffff;
-  --color-raised: #efe9db;
-  --color-line: #ddd5c2;
-  --color-line-strong: #b9ae96;
-  --color-line-hover: #8c8167;
-  --color-field: #14122b;
-  --color-edge: #14122b;
-
-  --color-ink: #14122b;
-  --color-ink-2: #2d2a47;
-  --color-muted: #55516f;
-  --color-faint: #67637f;
-
-  --color-accent: #ff6b86;
-  --color-accent-hover: #ff4f70;
-  --color-accent-ink: #bf0f3d;
-  --color-on-accent: #14122b;
-
-  --color-tile-yellow: #ffe27a;
-  --color-tile-pink: #ffc2d4;
-  --color-tile-blue: #b9dcff;
-  --color-tile-green: #bff0c8;
-  --color-tile-lilac: #d8c8ff;
-  --color-tile-orange: #ffd0a0;
-
-  --color-warn-bg: #fffbeb;
-  --color-warn-line: #d97706;
-  --color-warn: #92400e;
-  --color-danger-bg: #fef2f2;
-  --color-danger-line: #dc2626;
-  --color-danger: #b91c1c;
-  --color-ok-bg: #ecfdf5;
-  --color-ok: #047857;
-}
-
-/* supaya scrollbar, kolom isian, dan tombol bawaan browser ikut tema */
-:root {
-  color-scheme: dark;
-}
-:root[data-theme="light"] {
-  color-scheme: light;
-}
-
-body {
-  background-color: var(--color-page);
-  color: var(--color-ink);
-  font-feature-settings: "tnum" 0;
-}
-
-/* judul tidak menyisakan satu kata sendirian di baris terakhir */
-h1,
-h2,
-h3 {
-  font-family: var(--font-display);
-  text-wrap: balance;
-}
-
-/* ---- Komponen neobrutalism lembut ---- */
-/* kartu: bingkai 2px + bayangan keras kecil */
-@utility nb-card {
-  border: 2px solid var(--color-edge);
-  border-radius: var(--radius-2xl);
-  background-color: var(--color-panel);
-  box-shadow: var(--shadow-nb);
-}
-/* bingkai saja, tanpa bayangan (untuk isi di dalam kartu, kolom isian) */
-@utility nb-flat {
-  border: 2px solid var(--color-edge);
-  border-radius: var(--radius-xl);
-  background-color: var(--color-panel);
-}
-/* kartu/tombol yang bisa diklik: naik sedikit saat disentuh, "menekan" saat diklik */
-@utility nb-lift {
-  transition:
-    transform 0.15s ease,
-    box-shadow 0.15s ease,
-    background-color 0.15s ease;
-  &:hover {
-    transform: translate(-2px, -2px);
-    box-shadow: var(--shadow-nb-lg);
-  }
-  &:active {
-    transform: translate(2px, 2px);
-    box-shadow: 0 0 0 0 var(--color-edge);
-  }
-}
-
-:focus-visible {
-  outline: 2px solid var(--color-accent-ink);
-  outline-offset: 2px;
-}
-/* di atas foto/gradasi gelap (banner, kepala halaman film), cincin fokus memakai warna putih */
-.on-photo :focus-visible {
-  outline-color: #fff;
-}
-
-/* Angka tabel: jam, harga, kode booking selalu sejajar */
-.tnum {
-  font-variant-numeric: tabular-nums;
-}
-
-/* tidak ada animasi untuk pengguna yang memintanya */
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
-  }
-}
-
-/* Cetak tiket: latar putih dan teks hitam, karena browser biasanya tidak mencetak warna latar. */
-@media print {
-  body {
-    background: #fff !important;
-  }
-  .print-ticket,
-  .print-ticket * {
-    border-radius: 0 !important;
-    color: #000 !important;
-    background: #fff !important;
-    border-color: #999 !important;
-    box-shadow: none !important;
-  }
-}
-
-/* Banner beranda: slide bertumpuk di satu sel grid, hanya yang aktif terlihat (yang lain tidak bisa difokus). */
-.hero-slide {
-  opacity: 0;
-  visibility: hidden;
-  transition:
-    opacity 0.6s ease,
-    visibility 0s linear 0.6s;
-}
-.hero-slide[data-active="true"] {
-  opacity: 1;
-  visibility: visible;
-  transition:
-    opacity 0.6s ease,
-    visibility 0s;
-}
-@keyframes hero-fill {
-  from {
-    transform: scaleX(0);
-  }
-  to {
-    transform: scaleX(1);
-  }
-}
-
-/* Deretan poster yang digeser ke samping (beranda): berhenti pas di tiap kartu, scrollbar tipis */
-.rail {
-  scroll-snap-type: x proximity;
-  scrollbar-width: thin;
-  scrollbar-color: var(--color-line-strong) transparent;
-  overscroll-behavior-x: contain;
-}
-.rail > * {
-  scroll-snap-align: start;
-}
-/* toolbar saringan yang bisa digeser di HP tanpa menampilkan scrollbar */
-.no-bar {
-  scrollbar-width: none;
-}
-.no-bar::-webkit-scrollbar {
-  display: none;
-}
-
-/* Animasi pembuka (Splash.jsx): kursi dirakit, lalu nama muncul huruf demi huruf.
-   Pakai warna peran supaya ikut tema terang atau gelap. */
-.intro {
-  position: fixed;
-  inset: 0;
-  z-index: 100;
-  display: grid;
-  place-items: center;
-  padding: 1.5rem;
-  background: var(--color-page);
-  color: var(--color-ink);
-  opacity: 1;
-  transition: opacity 0.5s ease;
-  cursor: pointer;
-}
-.intro-out {
-  opacity: 0;
-  pointer-events: none;
-}
-.intro-stage {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-}
-.intro-tile {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 7rem;
-  height: 7rem;
-  border: 3px solid var(--color-edge);
-  border-radius: 1.75rem;
-  background: var(--color-accent);
-  color: var(--color-on-accent);
-  box-shadow: var(--shadow-nb-lg);
-  animation:
-    intro-pop 0.7s cubic-bezier(0.34, 1.56, 0.64, 1) 0.1s both,
-    intro-sit 0.45s ease-out 1.25s both;
-}
-.intro-seat {
-  width: 3.75rem;
-  height: 3.75rem;
-  overflow: visible;
-}
-.intro-part {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: intro-rise 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) both;
-}
-.intro-p1 {
-  animation-delay: 0.45s;
-}
-.intro-p2 {
-  animation-delay: 0.6s;
-}
-.intro-p3 {
-  animation-delay: 0.7s;
-}
-.intro-p4 {
-  animation-delay: 0.85s;
-}
-/* dua cincin yang melebar di belakang kotak ikon */
-.intro-ring {
-  position: absolute;
-  top: 3.5rem;
-  left: 50%;
-  width: 7rem;
-  height: 7rem;
-  margin: -3.5rem 0 0 -3.5rem;
-  border: 3px solid var(--color-accent);
-  border-radius: 1.75rem;
-  opacity: 0;
-  animation: intro-ring 1.1s ease-out 0.35s both;
-}
-.intro-ring-2 {
-  animation-delay: 0.6s;
-}
-.intro-word {
-  margin-top: 1.75rem;
-  font-size: clamp(2.5rem, 9vw, 3.75rem);
-  font-weight: 800;
-  line-height: 1;
-  letter-spacing: -0.02em;
-}
-.intro-word span {
-  display: inline-block;
-  animation: intro-letter 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-.intro-tag {
-  margin-top: 0.9rem;
-  max-width: 26rem;
-  text-wrap: balance;
-  font-size: 1rem;
-  color: var(--color-muted);
-  animation: intro-fade 0.6s ease-out 1.5s both;
-}
-.intro-skip {
-  position: absolute;
-  right: 1rem;
-  bottom: max(1rem, env(safe-area-inset-bottom));
-  min-height: 2.75rem;
-  padding: 0 1rem;
-  border-radius: 0.75rem;
-  font-size: 0.875rem;
-  font-weight: 700;
-  color: var(--color-ink-2);
-  animation: intro-fade 0.4s ease-out 0.8s both;
-}
-.intro-skip:hover {
-  background: var(--color-raised);
-}
-@keyframes intro-pop {
-  from {
-    transform: scale(0.2) rotate(-14deg);
-    opacity: 0;
-  }
-  to {
-    transform: scale(1) rotate(0);
-    opacity: 1;
-  }
-}
-@keyframes intro-rise {
-  from {
-    transform: translateY(0.6rem) scale(0.5);
-    opacity: 0;
-  }
-  to {
-    transform: translateY(0) scale(1);
-    opacity: 1;
-  }
-}
-/* kursi "diduduki": sedikit memampat lalu kembali */
-@keyframes intro-sit {
-  0% {
-    transform: scale(1);
-  }
-  45% {
-    transform: scale(1.08, 0.92);
-  }
-  100% {
-    transform: scale(1);
-  }
-}
-@keyframes intro-ring {
-  from {
-    transform: scale(1);
-    opacity: 0.7;
-  }
-  to {
-    transform: scale(2.4);
-    opacity: 0;
-  }
-}
-@keyframes intro-letter {
-  from {
-    transform: translateY(0.6em);
-    opacity: 0;
-  }
-  to {
-    transform: translateY(0);
-    opacity: 1;
-  }
-}
-@keyframes intro-fade {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-/* Gerak dikurangi: pembuka tetap tampil tetapi diam, jadi semua jeda animasi dibuang supaya langsung terlihat utuh. */
-@media (prefers-reduced-motion: reduce) {
-  .intro,
-  .intro * {
-    animation-delay: 0s !important;
-  }
-}
+@import "tailwindcss";
+
+/*
+  Tema "Neobrutalism lembut + bento": bingkai tebal 2px, bayangan keras tapi kecil, warna pastel,
+  dan tata letak kotak-kotak (bento) dengan ukuran berbeda. Judul memakai Bricolage Grotesque, isi memakai Instrument Sans.
+  "Lembut" artinya: sudut membulat, warna pastel (bukan neon), bayangan 3px, tanpa miring-miring atau huruf kapital semua.
+
+  Warna dipakai lewat nama peran (bg-page, text-muted, border-edge, bg-tile-yellow, ...), bukan angka warna,
+  supaya tema terang cukup mengganti nilai variabel di blok [data-theme="light"] di bawah.
+  Tema gelap adalah bawaan. Kontras teks sudah dihitung >= 4.5:1 di kedua tema.
+*/
+@theme {
+  --font-sans: "Instrument Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Bricolage Grotesque", "Instrument Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  --radius-md: 0.5rem;
+  --radius-lg: 0.75rem;
+  --radius-xl: 1rem;
+  --radius-2xl: 1.25rem;
+  --radius-3xl: 1.75rem;
+
+  --color-page: #13111f;
+  --color-panel: #1e1b33;
+  --color-raised: #2a2647;
+  --color-line: #38335c;
+  --color-line-strong: #4d4780;
+  --color-line-hover: #7a73b5;
+  --color-field: #8e88bd;
+  --color-edge: #e9e3f7; /* bingkai tebal kartu */
+
+  --color-ink: #f6f2e8;
+  --color-ink-2: #ddd8ea;
+  --color-muted: #b0abc9;
+  --color-faint: #9c97bb;
+
+  --color-accent: #ff6b86;
+  --color-accent-hover: #ff4f70;
+  --color-accent-ink: #ff8fa4;
+  --color-on-accent: #14122b;
+
+  /* petak pastel bento (gelap: versi redup, teks tetap terang) */
+  --color-tile-yellow: #4a3f16;
+  --color-tile-pink: #4d2036;
+  --color-tile-blue: #1c3752;
+  --color-tile-green: #1d4130;
+  --color-tile-lilac: #372b5e;
+  --color-tile-orange: #4b2f18;
+
+  --color-warn-bg: rgb(251 191 36 / 0.1);
+  --color-warn-line: rgb(251 191 36 / 0.5);
+  --color-warn: #fcd34d;
+  --color-danger-bg: rgb(127 29 29 / 0.3);
+  --color-danger-line: rgb(248 113 113 / 0.5);
+  --color-danger: #fca5a5;
+  --color-ok-bg: rgb(4 47 36 / 0.5);
+  --color-ok: #6ee7b7;
+
+  --shadow-nb: 3px 3px 0 0 var(--color-edge);
+  --shadow-nb-lg: 5px 5px 0 0 var(--color-edge);
+}
+
+:root[data-theme="light"] {
+  --color-page: #f7f3ea;
+  --color-panel: #ffffff;
+  --color-raised: #efe9db;
+  --color-line: #ddd5c2;
+  --color-line-strong: #b9ae96;
+  --color-line-hover: #8c8167;
+  --color-field: #14122b;
+  --color-edge: #14122b;
+
+  --color-ink: #14122b;
+  --color-ink-2: #2d2a47;
+  --color-muted: #55516f;
+  --color-faint: #67637f;
+
+  --color-accent: #ff6b86;
+  --color-accent-hover: #ff4f70;
+  --color-accent-ink: #bf0f3d;
+  --color-on-accent: #14122b;
+
+  --color-tile-yellow: #ffe27a;
+  --color-tile-pink: #ffc2d4;
+  --color-tile-blue: #b9dcff;
+  --color-tile-green: #bff0c8;
+  --color-tile-lilac: #d8c8ff;
+  --color-tile-orange: #ffd0a0;
+
+  --color-warn-bg: #fffbeb;
+  --color-warn-line: #d97706;
+  --color-warn: #92400e;
+  --color-danger-bg: #fef2f2;
+  --color-danger-line: #dc2626;
+  --color-danger: #b91c1c;
+  --color-ok-bg: #ecfdf5;
+  --color-ok: #047857;
+}
+
+/* supaya scrollbar, kolom isian, dan tombol bawaan browser ikut tema */
+:root {
+  color-scheme: dark;
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+body {
+  background-color: var(--color-page);
+  color: var(--color-ink);
+  font-feature-settings: "tnum" 0;
+}
+
+/* judul tidak menyisakan satu kata sendirian di baris terakhir */
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+  text-wrap: balance;
+}
+
+/* ---- Komponen neobrutalism lembut ---- */
+/* kartu: bingkai 2px + bayangan keras kecil */
+@utility nb-card {
+  border: 2px solid var(--color-edge);
+  border-radius: var(--radius-2xl);
+  background-color: var(--color-panel);
+  box-shadow: var(--shadow-nb);
+}
+/* bingkai saja, tanpa bayangan (untuk isi di dalam kartu, kolom isian) */
+@utility nb-flat {
+  border: 2px solid var(--color-edge);
+  border-radius: var(--radius-xl);
+  background-color: var(--color-panel);
+}
+/* kartu/tombol yang bisa diklik: naik sedikit saat disentuh, "menekan" saat diklik */
+@utility nb-lift {
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.15s ease,
+    background-color 0.15s ease;
+  &:hover {
+    transform: translate(-2px, -2px);
+    box-shadow: var(--shadow-nb-lg);
+  }
+  &:active {
+    transform: translate(2px, 2px);
+    box-shadow: 0 0 0 0 var(--color-edge);
+  }
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-accent-ink);
+  outline-offset: 2px;
+}
+/* di atas foto/gradasi gelap (banner, kepala halaman film), cincin fokus memakai warna putih */
+.on-photo :focus-visible {
+  outline-color: #fff;
+}
+
+/* Angka tabel: jam, harga, kode booking selalu sejajar */
+.tnum {
+  font-variant-numeric: tabular-nums;
+}
+
+/* tidak ada animasi untuk pengguna yang memintanya */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Cetak tiket: latar putih dan teks hitam, karena browser biasanya tidak mencetak warna latar. */
+@media print {
+  body {
+    background: #fff !important;
+  }
+  .print-ticket,
+  .print-ticket * {
+    border-radius: 0 !important;
+    color: #000 !important;
+    background: #fff !important;
+    border-color: #999 !important;
+    box-shadow: none !important;
+  }
+}
+
+/* Banner beranda: slide bertumpuk di satu sel grid, hanya yang aktif terlihat (yang lain tidak bisa difokus). */
+.hero-slide {
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0.6s ease,
+    visibility 0s linear 0.6s;
+}
+.hero-slide[data-active="true"] {
+  opacity: 1;
+  visibility: visible;
+  transition:
+    opacity 0.6s ease,
+    visibility 0s;
+}
+@keyframes hero-fill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+/* Deretan poster yang digeser ke samping (beranda): berhenti pas di tiap kartu, scrollbar tipis */
+.rail {
+  scroll-snap-type: x proximity;
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-line-strong) transparent;
+  overscroll-behavior-x: contain;
+}
+.rail > * {
+  scroll-snap-align: start;
+}
+/* toolbar saringan yang bisa digeser di HP tanpa menampilkan scrollbar */
+.no-bar {
+  scrollbar-width: none;
+}
+.no-bar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Animasi pembuka (Splash.jsx): kursi dirakit, lalu nama muncul huruf demi huruf.
+   Pakai warna peran supaya ikut tema terang atau gelap. */
+.intro {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  padding: 1.5rem;
+  background: var(--color-page);
+  color: var(--color-ink);
+  opacity: 1;
+  transition: opacity 0.5s ease;
+  cursor: pointer;
+}
+.intro-out {
+  opacity: 0;
+  pointer-events: none;
+}
+.intro-stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+.intro-tile {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 7rem;
+  height: 7rem;
+  border: 3px solid var(--color-edge);
+  border-radius: 1.75rem;
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  box-shadow: var(--shadow-nb-lg);
+  animation:
+    intro-pop 0.7s cubic-bezier(0.34, 1.56, 0.64, 1) 0.1s both,
+    intro-sit 0.45s ease-out 1.25s both;
+}
+.intro-seat {
+  width: 3.75rem;
+  height: 3.75rem;
+  overflow: visible;
+}
+.intro-part {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: intro-rise 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+.intro-p1 {
+  animation-delay: 0.45s;
+}
+.intro-p2 {
+  animation-delay: 0.6s;
+}
+.intro-p3 {
+  animation-delay: 0.7s;
+}
+.intro-p4 {
+  animation-delay: 0.85s;
+}
+/* dua cincin yang melebar di belakang kotak ikon */
+.intro-ring {
+  position: absolute;
+  top: 3.5rem;
+  left: 50%;
+  width: 7rem;
+  height: 7rem;
+  margin: -3.5rem 0 0 -3.5rem;
+  border: 3px solid var(--color-accent);
+  border-radius: 1.75rem;
+  opacity: 0;
+  animation: intro-ring 1.1s ease-out 0.35s both;
+}
+.intro-ring-2 {
+  animation-delay: 0.6s;
+}
+.intro-word {
+  margin-top: 1.75rem;
+  font-size: clamp(2.5rem, 9vw, 3.75rem);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+.intro-word span {
+  display: inline-block;
+  animation: intro-letter 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.intro-tag {
+  margin-top: 0.9rem;
+  max-width: 26rem;
+  text-wrap: balance;
+  font-size: 1rem;
+  color: var(--color-muted);
+  animation: intro-fade 0.6s ease-out 1.5s both;
+}
+.intro-skip {
+  position: absolute;
+  right: 1rem;
+  bottom: max(1rem, env(safe-area-inset-bottom));
+  min-height: 2.75rem;
+  padding: 0 1rem;
+  border-radius: 0.75rem;
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--color-ink-2);
+  animation: intro-fade 0.4s ease-out 0.8s both;
+}
+.intro-skip:hover {
+  background: var(--color-raised);
+}
+@keyframes intro-pop {
+  from {
+    transform: scale(0.2) rotate(-14deg);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1) rotate(0);
+    opacity: 1;
+  }
+}
+@keyframes intro-rise {
+  from {
+    transform: translateY(0.6rem) scale(0.5);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+  }
+}
+/* kursi "diduduki": sedikit memampat lalu kembali */
+@keyframes intro-sit {
+  0% {
+    transform: scale(1);
+  }
+  45% {
+    transform: scale(1.08, 0.92);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@keyframes intro-ring {
+  from {
+    transform: scale(1);
+    opacity: 0.7;
+  }
+  to {
+    transform: scale(2.4);
+    opacity: 0;
+  }
+}
+@keyframes intro-letter {
+  from {
+    transform: translateY(0.6em);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+@keyframes intro-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* Gerak dikurangi: pembuka tetap tampil tetapi diam, jadi semua jeda animasi dibuang supaya langsung terlihat utuh. */
+@media (prefers-reduced-motion: reduce) {
+  .intro,
+  .intro * {
+    animation-delay: 0s !important;
+  }
+}
