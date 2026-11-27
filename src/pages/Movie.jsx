@@ -138,7 +138,7 @@ export default function Movie() {
         <div className="min-w-0 space-y-8 lg:col-span-8">
           {soon ? (
             <section className="nb-card bg-tile-lilac p-5" aria-labelledby="segera-info">
-              <h2 id="segera-info" className="text-2xl font-extrabold tracking-tight">Coming soon</h2>
+              <h2 id="segera-info" className="text-2xl font-extrabold tracking-tight">Segera hadir</h2>
               <p className="mt-2 text-ink">
                 Rilis {fmtReleaseLong(rel.date)} ({untilLabel(rel.days).toLowerCase()}).
               </p>
@@ -204,9 +204,9 @@ export default function Movie() {
                     {groups.map(([cinemaId, { cinema, items }]) => (
                       <section
                         key={cinemaId}
-                        className={`nb-card p-4 sm:grid sm:grid-cols-[minmax(0,14rem)_1fr] sm:gap-5 sm:p-5 ${cinemaId === nearestId ? 'bg-tile-green' : ''}`}
+                        className={`nb-card relative overflow-hidden sm:grid sm:grid-cols-[minmax(0,15rem)_1fr] ${cinemaId === nearestId ? 'bg-tile-green' : ''}`}
                       >
-                        <h3 className="text-lg font-extrabold leading-tight tracking-tight">
+                        <h3 className="p-4 text-lg font-extrabold leading-tight tracking-tight sm:p-5">
                           {cinema?.name}
                           <span className="mt-0.5 block text-sm font-normal text-ink-2">
                             {cinema?.city}
@@ -214,26 +214,31 @@ export default function Movie() {
                           </span>
                           {cinemaId === nearestId && <Sticker className="mt-2">Terdekat</Sticker>}
                         </h3>
-                        <ul className="mt-3 grid grid-cols-3 gap-2 sm:mt-0 sm:grid-cols-4 lg:grid-cols-3 xl:grid-cols-4">
-                          {items.map((s) => {
-                            const pct = dealPercent(movie.id, s.starts_at)
-                            return (
-                              <li key={s.id}>
-                                <Link
-                                  to={`/pilih-kursi/${s.id}`}
-                                  className="nb-lift block min-h-11 rounded-xl border-2 border-edge bg-panel px-2 py-2 text-center shadow-nb"
-                                >
-                                  <span className="tnum block text-lg font-semibold">{fmtTime(s.starts_at)}</span>
-                                  <span className="block text-xs text-muted">{s.studio}</span>
-                                  {pct > 0 && <span className="block text-xs text-faint line-through">{rupiah(s.price_regular)}</span>}
-                                  <span className={`tnum block text-xs ${pct > 0 ? 'font-semibold text-accent-ink' : 'text-muted'}`}>
-                                    {rupiah(dealPrice(s.price_regular, pct))}
-                                  </span>
-                                </Link>
-                              </li>
-                            )
-                          })}
-                        </ul>
+                        {/* sobekan tiket: garis putus dengan dua lekukan, jam tayang ada di sisi sobekan */}
+                        <div className="relative border-t-2 border-dashed border-edge bg-raised p-4 sm:border-l-2 sm:border-t-0 sm:p-5">
+                          <span aria-hidden="true" className="absolute -left-2.5 -top-[11px] size-5 rounded-full border-2 border-edge bg-page sm:-left-[11px] sm:-top-2.5" />
+                          <span aria-hidden="true" className="absolute -right-2.5 -top-[11px] size-5 rounded-full border-2 border-edge bg-page sm:left-[-11px] sm:right-auto sm:top-auto sm:-bottom-2.5" />
+                          <ul className="flex flex-wrap gap-2.5">
+                            {items.map((s) => {
+                              const pct = dealPercent(movie.id, s.starts_at)
+                              return (
+                                <li key={s.id}>
+                                  <Link
+                                    to={`/pilih-kursi/${s.id}`}
+                                    className="nb-lift block min-h-11 min-w-[5.5rem] rounded-xl border-2 border-edge bg-panel px-3 py-2 text-center shadow-nb"
+                                  >
+                                    <span className="tnum block text-lg font-semibold">{fmtTime(s.starts_at)}</span>
+                                    <span className="block text-xs text-muted">{s.studio}</span>
+                                    {pct > 0 && <span className="block text-xs text-faint line-through">{rupiah(s.price_regular)}</span>}
+                                    <span className={`tnum block text-xs ${pct > 0 ? 'font-semibold text-accent-ink' : 'text-muted'}`}>
+                                      {rupiah(dealPrice(s.price_regular, pct))}
+                                    </span>
+                                  </Link>
+                                </li>
+                              )
+                            })}
+                          </ul>
+                        </div>
                       </section>
                     ))}
                   </div>
@@ -338,7 +343,7 @@ function Cast({ movie }) {
   if (cast.length === 0) return null
   return (
     <section aria-labelledby="cast-film">
-      <SectionTitle id="cast-film">Casts</SectionTitle>
+      <SectionTitle id="cast-film">Pemeran</SectionTitle>
       <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         {cast.map((c) => (
           <li key={c.name} className="nb-flat bg-tile-lilac p-3">

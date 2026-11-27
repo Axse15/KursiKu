@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase, unwrap } from '../lib/supabase'
 import { useAsync } from '../lib/useAsync'
@@ -9,10 +10,11 @@ import { collectSaleFilms } from '../lib/saleFilms'
 import { usePromos } from '../lib/usePromos'
 import MovieCard from '../components/MovieCard'
 import PageHead from '../components/PageHead'
-import { Empty, ErrorBox, SectionTitle, Skeleton, btnPrimary } from '../components/ui'
+import { Empty, ErrorBox, SectionTitle, Skeleton, btnGhost, btnPrimary } from '../components/ui'
+import { GRID } from './NowShowing'
 
 const WINDOW_MS = 3 * 86400000 // sama dengan beranda: 3 hari ke depan
-const GRID = 'grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 sm:gap-x-5 lg:grid-cols-5'
+const DAY_FIRST = 10 // film per hari yang langsung tampil; sisanya lewat tombol
 
 // Film yang sedang diskon dalam 3 hari ke depan, dikelompokkan per hari.
 // Jadwal diambil per halaman 1000 baris (batas Supabase) supaya tidak ada film yang terlewat.
@@ -44,6 +46,46 @@ function useSaleFilms() {
   }, [])
 }
 
+// Satu hari berisi banyak film: tampilkan 10 pertama, sisanya dibuka dengan tombol.
+function DayGroup({ g, chip, movies }) {
+  const [all, setAll] = useState(false)
+  const items = all ? g.items : g.items.slice(0, DAY_FIRST)
+  return (
+    <div>
+      <h3 className="mb-4 flex flex-wrap items-baseline gap-x-3 gap-y-0.5 text-lg font-bold tracking-tight">
+        <span>
+          {chip.top === 'Hari ini' || chip.top === 'Besok' ? `${chip.top} · ` : ''}
+          {fmtDate(g.at)}
+        </span>
+        <span className="text-sm font-normal text-muted">{g.items.length} film</span>
+      </h3>
+      <ul className={GRID}>
+        {items.map((it) => (
+          <li key={it.movieId}>
+            <MovieCard
+              movie={movies[it.movieId]}
+              deal={{ pct: it.pct, day: chip.top }}
+              left={`${it.cinemas.size} bioskop · ${fmtTime(it.first)}`}
+              right={
+                <>
+                  <span className="sr-only">Harga normal {rupiah(it.regular)}, jadi </span>
+                  <span aria-hidden="true" className="mr-1 font-normal text-faint line-through">{rupiah(it.regular)}</span>
+                  {rupiah(it.price)}
+                </>
+              }
+            />
+          </li>
+        ))}
+      </ul>
+      {g.items.length > DAY_FIRST && (
+        <button type="button" aria-expanded={all} onClick={() => setAll((a) => !a)} className={`${btnGhost} mt-5`}>
+          {all ? `Tampilkan ${DAY_FIRST} teratas saja` : `Tampilkan semua ${g.items.length} film`}
+        </button>
+      )}
+    </div>
+  )
+}
+
 export default function Promo() {
   const { cinemas, loading: cinemaLoading, error: cinemaError } = useCinema()
   const { data: promos, loading, error } = usePromos()
@@ -55,6 +97,7 @@ export default function Promo() {
         id="promo-halaman-judul"
         title="Harga & promo"
         tone="pink"
+        sub="Semua harga dan promo di sini hanya simulasi. Tidak ada uang sungguhan yang diproses."
       />
 
       <section aria-labelledby="promo-judul">
@@ -132,37 +175,10 @@ export default function Promo() {
               )
             }
             return (
-              <div className="space-y-8">
-                {visible.map((g) => {
-                  const chip = fmtDayChip(g.at)
-                  return (
-                    <div key={g.day}>
-                      <h3 className="mb-4 text-lg font-bold tracking-tight">
-                        {chip.top === 'Hari ini' || chip.top === 'Besok' ? `${chip.top} · ` : ''}
-                        {fmtDate(g.at)}
-                        <span className="ml-3 text-sm font-normal text-muted">{g.items.length} film</span>
-                      </h3>
-                      <ul className={GRID}>
-                        {g.items.map((it) => (
-                          <li key={it.movieId}>
-                            <MovieCard
-                              movie={movies[it.movieId]}
-                              deal={{ pct: it.pct, day: chip.top }}
-                              left={`${it.cinemas.size} bioskop · ${fmtTime(it.first)}`}
-                              right={
-                                <>
-                                  <span className="sr-only">Harga normal {rupiah(it.regular)}, jadi </span>
-                                  <span aria-hidden="true" className="mr-1 font-normal text-faint line-through">{rupiah(it.regular)}</span>
-                                  {rupiah(it.price)}
-                                </>
-                              }
-                            />
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  )
-                })}
+              <div className="space-y-10">
+                {visible.map((g) => (
+                  <DayGroup key={g.day} g={g} chip={fmtDayChip(g.at)} movies={movies} />
+                ))}
               </div>
             )
           })()

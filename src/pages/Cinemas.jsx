@@ -72,6 +72,7 @@ export default function Cinemas() {
       <section aria-labelledby="kursiku-judul">
         <SectionTitle
           id="kursiku-judul"
+          sub="Jadwal, kursi, dan pembayaran di sini hanya simulasi."
           aside={
             geo.status !== 'ok' ? (
               <button type="button" onClick={geo.request} disabled={geo.status === 'locating'} className="inline-flex min-h-11 items-center text-sm font-bold text-accent-ink underline">
@@ -161,7 +162,7 @@ export default function Cinemas() {
 
       <p className="text-xs text-muted">
         Mau tahu film apa yang tayang? Lihat <Link to="/sedang-tayang" className="font-bold underline">Sedang tayang</Link> atau{' '}
-        <Link to="/segera-hadir" className="font-bold underline">Coming soon</Link>.
+        <Link to="/segera-hadir" className="font-bold underline">Segera hadir</Link>.
       </p>
     </div>
   )

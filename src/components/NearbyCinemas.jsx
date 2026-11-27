@@ -112,13 +112,15 @@ function RealList({ lat, lon }) {
 // geo = hasil useUserLocation; nearest = { cinema, km } cabang KursiKu terdekat (untuk pesan tiket)
 export default function NearbyCinemas({ geo, nearest, onPick }) {
   const box = 'mb-4 nb-card p-4 text-sm'
+  const note = 'rounded-xl bg-raised px-3 py-2.5 text-sm leading-relaxed' // keadaan sebelum lokasi diketahui: cukup satu catatan kecil
+  const link = 'inline py-1 font-bold text-accent-ink underline'
 
-  if (geo.status === 'locating') return <p role="status" className={`${box} text-muted`}>📍 Menentukan lokasimu…</p>
+  if (geo.status === 'locating') return <p role="status" className={`${note} text-muted`}>📍 Menentukan lokasimu…</p>
 
   if (geo.status === 'idle') {
     return (
-      <p className={box}>
-        <button type="button" onClick={geo.request} className="inline-flex min-h-11 items-center text-accent-ink underline">
+      <p className={note}>
+        <button type="button" onClick={geo.request} className={link}>
           📍 Tampilkan bioskop terdekat dari lokasiku
         </button>
       </p>
@@ -127,11 +129,11 @@ export default function NearbyCinemas({ geo, nearest, onPick }) {
 
   if (geo.status === 'denied' || geo.status === 'unavailable') {
     return (
-      <p className={`${box} text-muted`}>
+      <p className={`${note} text-muted`}>
         {geo.status === 'denied'
           ? 'Izin lokasi ditolak, jadi bioskop terdekat tidak bisa ditampilkan. Izinkan lewat ikon gembok di address bar, lalu '
           : 'Lokasimu tidak bisa ditentukan. '}
-        <button type="button" onClick={geo.request} className="inline-flex min-h-11 items-center text-accent-ink underline">
+        <button type="button" onClick={geo.request} className={link}>
           coba lagi
         </button>
         . Atau <Link to="/bioskop" className="text-accent-ink underline">pilih kota manual</Link>.
@@ -148,6 +150,9 @@ export default function NearbyCinemas({ geo, nearest, onPick }) {
       <RealList lat={lat} lon={lon} />
 
       <div className="border-t border-line pt-3">
+        <p className="text-muted">
+          Tiket di KursiKu hanya untuk cabang KursiKu. Jadwal dan tiket CGV/XXI tidak tersedia di sini.
+        </p>
         {nearest && (
           <p className="mt-2">
             Cabang KursiKu terdekat: <strong>{nearest.cinema.name}</strong> · {fmtKm(nearest.km)}

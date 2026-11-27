@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 
-// Pilihan "Sedang tayang" / "Coming soon". Berupa tautan ke dua halaman, jadi alamatnya bisa dibagikan.
+// Pilihan "Sedang tayang" / "Segera hadir". Berupa tautan ke dua halaman, jadi alamatnya bisa dibagikan.
 // active: 'now' | 'soon'
 export default function FilmTabs({ active, nowCount = null, soonCount = null, className = '' }) {
   const item = (key, to, label, count) => (
@@ -18,7 +18,7 @@ export default function FilmTabs({ active, nowCount = null, soonCount = null, cl
   return (
     <nav aria-label="Jenis daftar film" className={`flex flex-wrap gap-2 ${className}`}>
       {item('now', '/sedang-tayang', 'Sedang tayang', nowCount)}
-      {item('soon', '/segera-hadir', 'Coming soon', soonCount)}
+      {item('soon', '/segera-hadir', 'Segera hadir', soonCount)}
     </nav>
   )
 }

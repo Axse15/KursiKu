@@ -6,7 +6,7 @@ import { fmtReleaseLong, fmtReleaseShort, untilLabel } from '../lib/release'
 import FilmTabs from '../components/FilmTabs'
 import MovieCard from '../components/MovieCard'
 import PageHead from '../components/PageHead'
-import { Backdrop, Empty, ErrorBox, FilterSelect, Skeleton } from '../components/ui'
+import { Backdrop, Empty, ErrorBox, FilterSelect, MoreButton, Skeleton, useReveal } from '../components/ui'
 import { GRID } from './NowShowing'
 
 const SORTS = { rilis: 'Rilis terdekat', populer: 'Paling dinantikan' }
@@ -15,6 +15,7 @@ const SORTS = { rilis: 'Rilis terdekat', populer: 'Paling dinantikan' }
 export default function ComingSoon() {
   const [genre, setGenre] = useState('Semua')
   const [sort, setSort] = useState('rilis')
+  const reveal = useReveal(20)
   const { data, loading, error, reload, info, upcoming, nowShowing } = useFilms(null)
 
   if (error) return <ErrorBox message={error} onRetry={reload} />
@@ -48,7 +49,7 @@ export default function ComingSoon() {
     <div className="space-y-8">
       <PageHead
         id="segera-judul"
-        title="Coming soon"
+        title="Segera hadir"
         tone="lilac"
         sub="Film yang belum rilis. Belum bisa dipesan: jadwal dan tiket dibuka saat film rilis."
       >
@@ -85,10 +86,10 @@ export default function ComingSoon() {
 
           <section aria-labelledby="daftar-soon">
             <h2 id="daftar-soon" className="sr-only">
-              Daftar film coming soon
+              Daftar film segera hadir
             </h2>
             <div className="no-bar -mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0">
-              <FilterSelect id="kategori" label="Kategori" value={activeGenre} onChange={setGenre}>
+              <FilterSelect id="kategori" label="Kategori" value={activeGenre} onChange={(v) => { setGenre(v); reveal.reset() }}>
                 <option value="Semua">Semua kategori ({upcoming.length})</option>
                 {genres.map((g) => (
                   <option key={g} value={g}>
@@ -96,7 +97,7 @@ export default function ComingSoon() {
                   </option>
                 ))}
               </FilterSelect>
-              <FilterSelect id="urut" label="Urutkan" value={sort} onChange={setSort}>
+              <FilterSelect id="urut" label="Urutkan" value={sort} onChange={(v) => { setSort(v); reveal.reset() }}>
                 {Object.entries(SORTS).map(([k, v]) => (
                   <option key={k} value={k}>
                     {v}
@@ -105,13 +106,14 @@ export default function ComingSoon() {
               </FilterSelect>
             </div>
             <ul className={`mt-6 ${GRID}`}>
-              {shown.map((m) => (
+              {shown.slice(0, reveal.count).map((m) => (
                 <li key={m.id}>
                   <MovieCard movie={m} tag="soon" left={`Rilis ${fmtReleaseShort(info[m.id].date)}`} right={untilLabel(info[m.id].days)} />
                 </li>
               ))}
             </ul>
-            <p className="mt-4 text-xs text-muted">
+            <MoreButton shown={Math.min(reveal.count, shown.length)} total={shown.length} onMore={reveal.more} />
+            <p className="mt-6 text-xs text-muted">
               {upcoming.filter((m) => ageOf(m)).length > 0 && 'Penanda usia adalah perkiraan, bukan klasifikasi resmi LSF. '}
               Tanggal rilis mengikuti data TMDB untuk Indonesia.
             </p>

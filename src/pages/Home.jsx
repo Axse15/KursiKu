@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useCinema } from '../lib/cinema'
 import { useFilms } from '../lib/films'
 import { fmtDayChip, fmtWhen, rupiah } from '../lib/config'
@@ -9,23 +9,24 @@ import { fmtReleaseShort, untilLabel } from '../lib/release'
 import Banner from '../components/Banner'
 import MovieCard from '../components/MovieCard'
 import PromoStrip from '../components/PromoStrip'
-import { Empty, ErrorBox, Poster, SectionTitle, Skeleton } from '../components/ui'
+import { Chip, Empty, ErrorBox, Poster, SectionTitle, Skeleton } from '../components/ui'
 
 const PREVIEW = 10 // jumlah kartu di beranda; selebihnya lewat "Lihat semua"
 const TOP_N = 5 // jumlah film di petak "Film terlaris"
 
 // Pintu masuk kecil di bawah banner: satu baris berisi judul, keterangan singkat, dan panah.
-function QuickTile({ to, tone, title, hint, badge = null }) {
+function QuickTile({ to, tone, title, hint, badge = null, extra = null, className = '' }) {
   return (
-    <Link to={to} className={`group nb-card nb-lift flex items-center justify-between gap-3 p-3 sm:p-4 ${tone}`}>
+    <Link to={to} className={`group nb-card nb-lift flex items-center justify-between gap-3 p-3 sm:p-4 lg:flex-col lg:items-start lg:p-6 ${tone} ${className}`}>
       <span className="min-w-0">
-        <span className="block font-display text-lg font-extrabold leading-tight tracking-tight">{title}</span>
-        <span className="mt-0.5 block truncate text-xs text-ink-2">{hint}</span>
+        <span className="block font-display text-lg font-extrabold leading-tight tracking-tight lg:text-3xl">{title}</span>
+        <span className="mt-0.5 block truncate text-xs text-ink-2 lg:mt-2 lg:whitespace-normal lg:text-sm">{hint}</span>
+        {extra && <span className="mt-4 hidden flex-wrap gap-1.5 lg:flex">{extra}</span>}
       </span>
       {badge != null ? (
         <span className="tnum hidden size-10 shrink-0 place-items-center rounded-xl border-2 border-edge bg-panel text-lg font-extrabold sm:grid">{badge}</span>
       ) : (
-        <span aria-hidden="true" className="shrink-0 text-xl font-bold group-hover:translate-x-0.5">
+        <span aria-hidden="true" className="shrink-0 text-xl font-bold group-hover:translate-x-0.5 lg:self-end lg:text-3xl">
           ›
         </span>
       )}
@@ -86,6 +87,91 @@ function TopSellers({ ranking }) {
             </li>
           ))}
         </ol>
+      </div>
+    </section>
+  )
+}
+
+const DOTS = {
+  backgroundImage: 'radial-gradient(color-mix(in srgb, var(--color-edge) 22%, transparent) 1.5px, transparent 1.6px)',
+  backgroundSize: '22px 22px',
+}
+
+const todayLabel = () =>
+  new Intl.DateTimeFormat('id-ID', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Asia/Jakarta' }).format(new Date())
+
+// Pintu masuk di beranda: sapaan besar, kolom cari, pintasan, dan tiga poster film terlaris yang ditumpuk.
+// Latar bertitik meniru denah kursi bioskop.
+function Hero({ films, nowCount, soonCount, cinemaCount }) {
+  const navigate = useNavigate()
+  const [q, setQ] = useState('')
+  const go = (e) => {
+    e.preventDefault()
+    const v = q.trim()
+    navigate(v ? `/cari?q=${encodeURIComponent(v)}` : '/sedang-tayang')
+  }
+  const chip =
+    'nb-lift inline-flex min-h-11 items-center gap-2 rounded-xl border-2 border-edge bg-panel px-4 text-sm font-bold text-ink shadow-nb'
+  const fan = [
+    'left-0 top-8 w-[33%] -rotate-6 sm:top-10',
+    'left-[31%] top-0 z-10 w-[38%]',
+    'right-0 top-8 w-[33%] rotate-6 sm:top-10',
+  ]
+  return (
+    <section aria-labelledby="hero-judul" className="nb-card relative overflow-hidden bg-tile-yellow px-5 py-7 sm:px-8 sm:py-9 lg:px-12 lg:py-12" style={DOTS}>
+      <div className="grid items-center gap-8 lg:grid-cols-12 lg:gap-6">
+        <div className="min-w-0 lg:col-span-7">
+          <p className="text-sm font-bold text-ink-2">{todayLabel()}</p>
+          <h1 id="hero-judul" className="mt-2 font-display text-[2.6rem] font-extrabold leading-[0.95] tracking-tight sm:text-6xl lg:text-7xl">
+            Mau nonton apa hari ini?
+          </h1>
+          <p className="mt-4 max-w-md text-base text-ink-2">
+            Pilih film, pilih kursi, bayar. {nowCount} film tayang di {cinemaCount} bioskop KursiKu.
+          </p>
+
+          <form onSubmit={go} role="search" className="mt-6 flex max-w-xl gap-2">
+            <label htmlFor="hero-cari" className="sr-only">
+              Cari film
+            </label>
+            <input
+              id="hero-cari"
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              placeholder="Cari judul film…"
+              className="nb-flat min-h-12 min-w-0 flex-1 px-4 text-base text-ink placeholder:text-faint focus-visible:shadow-nb"
+            />
+            <button type="submit" className="nb-lift min-h-12 shrink-0 rounded-xl border-2 border-edge bg-accent px-5 text-sm font-bold text-on-accent shadow-nb">
+              Cari
+            </button>
+          </form>
+
+          <div className="mt-4 flex flex-wrap gap-2.5">
+            <Link to="/sedang-tayang" className={chip}>
+              Sedang tayang <span className="tnum rounded-md bg-tile-yellow px-1.5 text-xs">{nowCount}</span>
+            </Link>
+            <Link to="/segera-hadir" className={chip}>
+              Segera hadir <span className="tnum rounded-md bg-tile-lilac px-1.5 text-xs">{soonCount}</span>
+            </Link>
+            <Link to="/promo" className={chip}>
+              Promo
+            </Link>
+          </div>
+        </div>
+
+        {films.length > 0 && (
+          <div aria-hidden="true" className="relative mx-auto h-52 w-full max-w-sm sm:h-72 lg:col-span-5 lg:h-80 lg:max-w-none">
+            {films.slice(0, 3).map((m, i) => (
+              <Link
+                key={m.id}
+                to={`/film/${m.id}`}
+                tabIndex={-1}
+                className={`absolute transition-transform duration-200 hover:z-20 hover:-translate-y-1 hover:rotate-0 ${fan[i]}`}
+              >
+                <Poster movie={m} showMeta={false} compact className="aspect-[2/3] w-full shadow-nb-lg" />
+              </Link>
+            ))}
+          </div>
+        )}
       </div>
     </section>
   )
@@ -176,34 +262,32 @@ export default function Home() {
 
   return (
     <div className="space-y-10 sm:space-y-12">
-      <h1 className="sr-only">KursiKu: pesan tiket bioskop</h1>
+      <Hero
+        films={(ranking.rows ? ranking.rows.map((r) => r.movie) : nowShowing).slice(0, 3)}
+        nowCount={nowShowing.length}
+        soonCount={upcoming.length}
+        cinemaCount={cinemas.length}
+      />
 
-      {/* 1. satu banner besar, tanpa petak lain di sampingnya */}
-      {slides.length > 0 ? <Banner key={cinemaId ?? 'all'} slides={slides} next={next} /> : null}
-
-      {/* 2. empat pintu masuk dalam satu baris tipis */}
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-        <QuickTile
-          to="/sedang-tayang"
-          tone="bg-tile-yellow"
-          title="Sedang tayang"
-          hint={`${nowShowing.length} film bisa dipesan`}
-          badge={nowShowing.length}
-        />
-        <QuickTile
-          to="/segera-hadir"
-          tone="bg-tile-lilac"
-          title="Coming soon"
-          hint={`${upcoming.length} film akan datang`}
-          badge={upcoming.length}
-        />
-        <PromoStrip className="col-span-2 lg:col-span-1" />
-        <QuickTile
-          to="/bioskop"
-          tone="bg-tile-green"
-          title={selected ? 'Bioskop pilihanmu' : 'Pilihan bioskop'}
-          hint={selected ? `${selected.name}, ${selected.city}` : `Semua ${cinemas.length} cabang KursiKu`}
-        />
+      {/* banner besar di kiri, dua petak pintu masuk bertumpuk di kanan */}
+      <div className="grid gap-4 lg:grid-cols-12 lg:gap-5">
+        <div className="min-w-0 lg:col-span-8">
+          {slides.length > 0 ? <Banner key={cinemaId ?? 'all'} slides={slides} next={next} /> : null}
+        </div>
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:col-span-4 lg:grid-cols-1 lg:grid-rows-2 lg:gap-5">
+          <PromoStrip />
+          <QuickTile
+            to="/bioskop"
+            tone="bg-tile-green"
+            title={selected ? 'Bioskop pilihanmu' : 'Pilihan bioskop'}
+            hint={selected ? `${selected.name}, ${selected.city}` : `Semua ${cinemas.length} cabang KursiKu`}
+            extra={cinemas.map((c) => (
+              <Chip key={c.id} tone="plain">
+                {c.city}
+              </Chip>
+            ))}
+          />
+        </div>
       </div>
 
       {/* 3. deretan poster yang digeser ke samping: sedang tayang / coming soon */}
@@ -228,7 +312,7 @@ export default function Home() {
 
         <div role="group" aria-label="Jenis daftar film" className="mb-5 flex flex-wrap gap-2">
           {tabBtn('now', 'Sedang tayang', nowShowing.length)}
-          {tabBtn('soon', 'Coming soon', upcoming.length)}
+          {tabBtn('soon', 'Segera hadir', upcoming.length)}
         </div>
 
         {list.length === 0 ? (

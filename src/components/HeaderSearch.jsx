@@ -37,7 +37,7 @@ export default function HeaderSearch({ className = '' }) {
     const out = []
     for (const m of res.films.slice(0, MAX_FILMS)) {
       const st = releaseInfo(m).status
-      out.push({ key: `f${m.id}`, group: 'Film', label: m.title, hint: st === 'soon' ? 'Coming soon' : m.genre, to: `/film/${m.id}` })
+      out.push({ key: `f${m.id}`, group: 'Film', label: m.title, hint: st === 'soon' ? 'Segera hadir' : m.genre, to: `/film/${m.id}` })
     }
     for (const city of res.cities.slice(0, MAX_PLACES)) {
       out.push({ key: `k${city}`, group: 'Lokasi', label: `Bioskop di ${city}`, hint: 'Kota', to: `/bioskop?kota=${encodeURIComponent(city)}` })

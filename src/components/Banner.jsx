@@ -78,7 +78,7 @@ function Slide({ s, index, total, active, next }) {
       aria-label={`${index + 1} dari ${total}: ${meta.label}, ${movie.title}`}
       data-active={active}
       data-kind={s.kind}
-      className="hero-slide on-photo relative col-start-1 row-start-1 flex min-h-[30rem] items-center bg-[#13111f] px-5 pb-24 pt-16 text-white sm:min-h-[28rem] sm:px-10 sm:pb-24 sm:pt-12"
+      className="hero-slide on-photo relative col-start-1 row-start-1 flex min-h-[26rem] items-center bg-[#13111f] px-5 pb-24 pt-16 text-white sm:min-h-[28rem] sm:px-10 sm:pb-24 sm:pt-12"
     >
       {/* foto latar + gradasi gelap di kiri: teks selalu terbaca, apa pun fotonya */}
       <div aria-hidden="true" className="absolute inset-0" style={{ background: `linear-gradient(120deg, ${movie.poster_from}, ${movie.poster_to})` }} />

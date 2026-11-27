@@ -9,21 +9,24 @@ export default function PromoStrip({ className = '' }) {
   const { data } = usePromos()
   const n = data?.length || 0
   return (
-    <Link to="/promo" className={`group nb-card nb-lift flex items-center justify-between gap-3 bg-tile-pink p-4 ${className}`}>
+    <Link to="/promo" className={`group nb-card nb-lift flex items-center justify-between gap-3 bg-tile-pink p-3 sm:p-4 lg:flex-col lg:items-start lg:justify-start lg:p-6 ${className}`}>
       <span className="min-w-0">
-        <span className="block font-display text-lg font-extrabold leading-tight tracking-tight">
-          {n === 0 ? 'Promo & diskon' : n === 1 ? 'Ada 1 kode promo hari ini' : `Ada ${n} kode promo hari ini`}
+        <span className="block font-display text-lg font-extrabold leading-tight tracking-tight lg:text-3xl">
+          {n === 0 ? 'Promo & diskon' : `${n} kode promo`}
         </span>
-        <span className="mt-0.5 block text-xs text-ink-2">
-          {n === 0 ? 'Diskon film berganti tiap hari.' : 'Sekali pakai per akun, hanya hari tertentu.'}
+        <span className="mt-0.5 block truncate text-xs text-ink-2 lg:mt-2 lg:whitespace-normal lg:text-sm">
+          {n === 0 ? 'Diskon film berganti tiap hari.' : 'Berlaku hari ini, sekali pakai'}
         </span>
       </span>
+      <span aria-hidden="true" className="mt-auto hidden w-full text-right text-sm font-bold lg:block">
+        Lihat promo ›
+      </span>
       {n > 0 ? (
-        <span className="tnum grid size-10 shrink-0 place-items-center rounded-xl border-2 border-edge bg-accent text-lg font-extrabold text-on-accent">
+        <span className="tnum grid size-10 shrink-0 place-items-center rounded-xl border-2 border-edge bg-accent text-lg font-extrabold text-on-accent lg:hidden">
           {n}
         </span>
       ) : (
-        <span aria-hidden="true" className="shrink-0 text-xl font-bold group-hover:translate-x-0.5">
+        <span aria-hidden="true" className="shrink-0 text-xl font-bold group-hover:translate-x-0.5 lg:text-3xl">
           ›
         </span>
       )}

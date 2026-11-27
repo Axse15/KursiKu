@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import { scoreLabel } from '../lib/config'
 
 // Tombol utama: warna aksen, bingkai tebal, bayangan keras kecil. "Naik" saat disentuh dan "menekan" saat diklik.
@@ -31,6 +31,31 @@ export function FilterSelect({ id, label, value, onChange, children }) {
       >
         {children}
       </select>
+    </div>
+  )
+}
+
+// Daftar panjang ditampilkan bertahap: awalnya `step` item, tombol "Tampilkan lebih banyak" menambah `step` lagi.
+// Panggil reset() saat saringan berubah supaya daftar kembali ke awal.
+export function useReveal(step = 20) {
+  const [count, setCount] = useState(step)
+  const more = useCallback(() => setCount((c) => c + step), [step])
+  const reset = useCallback(() => setCount(step), [step])
+  return { count, more, reset }
+}
+
+// Tombol di bawah daftar yang dipotong. Tidak tampil kalau semua item sudah terlihat.
+export function MoreButton({ shown, total, onMore, step = 20, noun = 'film' }) {
+  if (shown >= total) return null
+  const rest = total - shown
+  return (
+    <div className="mt-8 flex flex-col items-center gap-2 text-center">
+      <p role="status" className="tnum text-sm text-muted">
+        Menampilkan {shown} dari {total} {noun}
+      </p>
+      <button type="button" onClick={onMore} className={btnGhost}>
+        Tampilkan {Math.min(step, rest)} {noun} lagi
+      </button>
     </div>
   )
 }
