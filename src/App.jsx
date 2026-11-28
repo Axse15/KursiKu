@@ -302,8 +302,6 @@ export default function App() {
       <ProfileProvider>
         <CinemaProvider>
           <ScanNotifier />
-          {/* garis kemajuan tipis di atas layar setiap pindah halaman */}
-          <div key={`bar-${location.pathname}`} aria-hidden="true" className="route-bar" />
           <Layout>
             {/* key = alamat halaman: error di satu halaman hilang saat pindah halaman, dan isi halaman baru masuk dengan animasi */}
             <div key={location.pathname} className="route-in">
