@@ -3,7 +3,7 @@
 //   jadi data kursi, pesanan, dan login selalu diambil langsung dari server (tidak ada data basi).
 // - Berkas statis (js, css, ikon) disimpan setelah pertama kali diunduh, supaya aplikasi terbuka lebih cepat.
 // - Halaman: ambil dari jaringan dulu; kalau offline, tampilkan kerangka aplikasi yang tersimpan.
-const VERSION = 'kursiku-v1'
+const VERSION = 'kursiku-v2'
 const SHELL = ['/', '/manifest.webmanifest', '/favicon.svg', '/icons/icon-192.png', '/icons/icon-512.png']
 
 self.addEventListener('install', (event) => {

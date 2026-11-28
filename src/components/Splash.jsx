@@ -1,12 +1,11 @@
 import { useEffect, useState } from 'react'
 
-// Animasi pembuka: tampil sekali saat KursiKu pertama kali dibuka di perangkat ini.
-// - Tandai sudah dilihat di localStorage (cadangan sessionStorage). Kalau keduanya tidak bisa dipakai, tidak tampil, supaya tidak berulang tiap muat.
-// - Buka alamat dengan ?intro=1 untuk memutar ulang (berguna saat demo).
+// Animasi pembuka: tampil setiap kali KursiKu dibuka dari awal (buka web setelah Chrome ditutup, buka dari ikon aplikasi,
+// atau muat ulang halaman). Berpindah halaman di dalam KursiKu tidak memutarnya lagi.
+// - Tambahkan ?intro=0 di alamat kalau ingin melewatinya (berguna saat demo cepat).
 // - Pengguna yang meminta gerak dikurangi (setelan sistem, termasuk "Animation effects" Windows yang dimatikan) tetap melihat
-//   pembukanya, tetapi diam dan lebih singkat. Tidak tampil di halaman tiket atau admin.
+//   pembukanya, tetapi diam dan lebih singkat. Tidak tampil di halaman tiket atau admin (alamat QR yang dipindai petugas).
 // - Bisa dilewati dengan klik di mana saja, Enter, Spasi, atau Escape.
-const KEY = 'kursiku_intro_seen'
 const SHOW_MS = 2700 // lama tampil sebelum mulai memudar
 const SHOW_MS_STILL = 1400 // versi diam (gerak dikurangi)
 const FADE_MS = 500
@@ -15,38 +14,17 @@ function decide() {
   if (typeof window === 'undefined') return false
   const { pathname, search } = window.location
   if (pathname.startsWith('/tiket') || pathname.startsWith('/admin')) return false
-  if (new URLSearchParams(search).get('intro') === '1') return true
-  // hanya membaca di sini; penanda ditulis di efek di bawah (fungsi ini bisa dipanggil dua kali oleh React StrictMode)
-  for (const store of ['localStorage', 'sessionStorage']) {
-    try {
-      return !window[store].getItem(KEY)
-    } catch {
-      /* coba penyimpanan berikutnya */
-    }
-  }
-  return false
+  return new URLSearchParams(search).get('intro') !== '0'
 }
 
 const reducedMotion = () =>
   typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-
-function markSeen() {
-  for (const store of ['localStorage', 'sessionStorage']) {
-    try {
-      window[store].setItem(KEY, '1')
-      return
-    } catch {
-      /* coba penyimpanan berikutnya */
-    }
-  }
-}
 
 export default function Splash() {
   const [phase, setPhase] = useState(() => (decide() ? 'in' : 'off'))
 
   useEffect(() => {
     if (phase !== 'in') return
-    markSeen()
     const prev = document.body.style.overflow
     document.body.style.overflow = 'hidden'
     const t1 = setTimeout(() => setPhase('out'), reducedMotion() ? SHOW_MS_STILL : SHOW_MS)
