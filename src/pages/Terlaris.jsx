@@ -1,5 +1,4 @@
 import { Link } from 'react-router-dom'
-import { CRITERIA } from '../lib/spk'
 import { ratingOf } from '../lib/rank'
 import { RANK_DAYS, useRanking } from '../lib/useRanking'
 import PageHead from '../components/PageHead'
@@ -171,9 +170,8 @@ export default function Terlaris() {
               Film yang paling banyak dipilih penonton KursiKu dalam {RANK_DAYS} hari terakhir.
             </p>
           </div>
-          <dl className="grid grid-cols-3 gap-2 sm:gap-3 lg:w-[26rem]">
+          <dl className="grid grid-cols-2 gap-2 sm:gap-3 lg:w-[18rem]">
             {[
-              ['Tiket terjual', totalTickets],
               ['Film laku', sellers],
               ['Film dinilai', rows.length],
             ].map(([l, v]) => (
@@ -237,25 +235,6 @@ export default function Terlaris() {
           </ul>
         </details>
       )}
-
-      <section aria-labelledby="hitung-judul" className="nb-card bg-tile-lilac p-4 sm:p-6" style={DOTS}>
-        <h2 id="hitung-judul" className="font-display text-2xl font-extrabold tracking-tight">
-          Bagaimana peringkat dihitung
-        </h2>
-        <p className="mt-1 max-w-2xl text-sm text-ink-2">
-          Metode SAW (Simple Additive Weighting): tiap kriteria diskalakan terhadap film tertinggi (0 sampai 1), dikalikan bobot, lalu dijumlahkan.
-          Hasil penjumlahan tertinggi ada di peringkat 1.
-        </p>
-        <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {CRITERIA.map((c) => (
-            <li key={c.key} className="nb-flat p-3">
-              <p className="tnum font-display text-3xl font-extrabold leading-none">{c.weight}%</p>
-              <p className="mt-1.5 font-bold">{c.label}</p>
-              <p className="mt-0.5 text-xs text-muted">{c.hint}</p>
-            </li>
-          ))}
-        </ul>
-      </section>
     </div>
   )
 }
