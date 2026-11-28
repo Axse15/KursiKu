@@ -302,9 +302,12 @@ export default function App() {
       <ProfileProvider>
         <CinemaProvider>
           <ScanNotifier />
+          {/* garis kemajuan tipis di atas layar setiap pindah halaman */}
+          <div key={`bar-${location.pathname}`} aria-hidden="true" className="route-bar" />
           <Layout>
-            {/* key = alamat halaman, supaya error di satu halaman hilang saat pindah halaman */}
-            <ErrorBoundary key={location.pathname}>
+            {/* key = alamat halaman: error di satu halaman hilang saat pindah halaman, dan isi halaman baru masuk dengan animasi */}
+            <div key={location.pathname} className="route-in">
+            <ErrorBoundary>
               <Routes>
                 <Route path="/" element={<HomeGate />} />
                 <Route path="/film/:id" element={<Movie />} />
@@ -354,6 +357,7 @@ export default function App() {
                 <Route path="*" element={<NotFound />} />
               </Routes>
             </ErrorBoundary>
+            </div>
           </Layout>
         </CinemaProvider>
       </ProfileProvider>
