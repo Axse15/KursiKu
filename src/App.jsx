@@ -27,6 +27,8 @@ import Cinemas from "./pages/Cinemas";
 import SearchPage from "./pages/SearchPage";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
+import LupaSandi from "./pages/LupaSandi";
+import AturSandi from "./pages/AturSandi";
 import Terlaris from "./pages/Terlaris";
 
 // Panel admin dimuat hanya saat dibuka, supaya pembeli biasa tidak ikut mengunduh kodenya.
@@ -344,6 +346,8 @@ export default function App() {
                 />
                 <Route path="/masuk" element={<Login />} />
                 <Route path="/daftar" element={<Register />} />
+                <Route path="/lupa-sandi" element={<LupaSandi />} />
+                <Route path="/atur-sandi" element={<AturSandi />} />
                 <Route path="/bioskop" element={<Cinemas />} />
                 <Route path="/sedang-tayang" element={<NowShowing />} />
                 <Route path="/segera-hadir" element={<ComingSoon />} />

@@ -58,6 +58,11 @@ export default function Login() {
           autoComplete="current-password"
           describedBy={error ? 'masuk-error' : undefined}
         />
+        <p className="-mt-2 text-right">
+          <Link to="/lupa-sandi" className="inline-flex min-h-11 items-center text-sm font-bold text-accent-ink underline">
+            Lupa kata sandi?
+          </Link>
+        </p>
 
         {error && (
           <p id="masuk-error" role="alert" className="rounded-xl border-2 border-danger-line bg-danger-bg p-3 text-sm text-danger">

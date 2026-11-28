@@ -1,125 +1,125 @@
-import { useState } from 'react'
-import { Link } from 'react-router-dom'
-import { useFilms } from '../lib/films'
-import { ageOf } from '../lib/age'
-import { fmtReleaseLong, fmtReleaseShort, untilLabel } from '../lib/release'
-import FilmTabs from '../components/FilmTabs'
-import MovieCard from '../components/MovieCard'
-import PageHead from '../components/PageHead'
-import { Backdrop, Empty, ErrorBox, FilterSelect, MoreButton, Skeleton, useReveal } from '../components/ui'
-import { GRID } from './NowShowing'
-
-const SORTS = { rilis: 'Rilis terdekat', populer: 'Paling dinantikan' }
-
-// Film yang belum rilis. Belum bisa dipesan: jadwal dan tiket dibuka saat film rilis.
-export default function ComingSoon() {
-  const [genre, setGenre] = useState('Semua')
-  const [sort, setSort] = useState('rilis')
-  const reveal = useReveal(20)
-  const { data, loading, error, reload, info, upcoming, nowShowing } = useFilms(null)
-
-  if (error) return <ErrorBox message={error} onRetry={reload} />
-  if (loading && !data) {
-    return (
-      <div className="space-y-6">
-        <Skeleton className="h-48" />
-        <div className={GRID}>
-          {Array.from({ length: 5 }).map((_, i) => (
-            <Skeleton key={i} className="aspect-[2/3]" />
-          ))}
-        </div>
-      </div>
-    )
-  }
-
-  const counts = {}
-  for (const m of upcoming) counts[m.genre] = (counts[m.genre] || 0) + 1
-  const genres = Object.keys(counts).sort()
-  const activeGenre = genres.includes(genre) ? genre : 'Semua'
-  const shown = upcoming
-    .filter((m) => activeGenre === 'Semua' || m.genre === activeGenre)
-    .sort(
-      sort === 'populer'
-        ? (a, b) => (Number(b.popularity) || 0) - (Number(a.popularity) || 0)
-        : (a, b) => info[a.id].days - info[b.id].days || b.id - a.id
-    )
-  const first = upcoming[0] // yang paling dekat rilisnya
-
-  return (
-    <div className="space-y-8">
-      <PageHead
-        id="segera-judul"
-        title="Segera hadir"
-        tone="lilac"
-        sub="Film yang belum rilis. Belum bisa dipesan: jadwal dan tiket dibuka saat film rilis."
-      >
-        <FilmTabs active="soon" nowCount={nowShowing.length} soonCount={upcoming.length} className="mt-5" />
-      </PageHead>
-
-      {upcoming.length === 0 ? (
-        <Empty title="Belum ada film yang akan datang">
-          Daftar ini diperbarui otomatis dari TMDB setiap hari, jadi film baru akan muncul sendiri.
-        </Empty>
-      ) : (
-        <>
-          {/* petak besar: film yang paling dekat rilisnya */}
-          {first && (
-            <Link
-              to={`/film/${first.id}`}
-              className="on-photo nb-card nb-lift relative block overflow-hidden bg-[#13111f] p-6 text-white sm:p-8"
-            >
-              <div aria-hidden="true" className="absolute inset-0" style={{ background: `linear-gradient(120deg, ${first.poster_from}, ${first.poster_to})` }} />
-              <Backdrop src={first.backdrop_url} />
-              <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-r from-black/90 via-black/70 to-black/30" />
-              <div className="relative max-w-xl">
-                <p className="inline-block rounded-lg border-2 border-edge bg-[#ffe27a] px-2 py-0.5 text-xs font-bold text-[#14122b]">
-                  Rilis berikutnya
-                </p>
-                <p className="mt-3 font-display text-4xl font-extrabold leading-[1.05] tracking-tight sm:text-5xl">{first.title}</p>
-                <p className="mt-3 text-lg font-bold">
-                  {untilLabel(info[first.id].days)} <span className="font-normal text-white/85">· {fmtReleaseLong(info[first.id].date)}</span>
-                </p>
-                <p className="mt-2 line-clamp-2 text-sm text-white/90">{first.synopsis}</p>
-              </div>
-            </Link>
-          )}
-
-          <section aria-labelledby="daftar-soon">
-            <h2 id="daftar-soon" className="sr-only">
-              Daftar film segera hadir
-            </h2>
-            <div className="no-bar -mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0">
-              <FilterSelect id="kategori" label="Kategori" value={activeGenre} onChange={(v) => { setGenre(v); reveal.reset() }}>
-                <option value="Semua">Semua kategori ({upcoming.length})</option>
-                {genres.map((g) => (
-                  <option key={g} value={g}>
-                    {g} ({counts[g]})
-                  </option>
-                ))}
-              </FilterSelect>
-              <FilterSelect id="urut" label="Urutkan" value={sort} onChange={(v) => { setSort(v); reveal.reset() }}>
-                {Object.entries(SORTS).map(([k, v]) => (
-                  <option key={k} value={k}>
-                    {v}
-                  </option>
-                ))}
-              </FilterSelect>
-            </div>
-            <ul className={`mt-6 ${GRID}`}>
-              {shown.slice(0, reveal.count).map((m) => (
-                <li key={m.id}>
-                  <MovieCard movie={m} tag="soon" left={`Rilis ${fmtReleaseShort(info[m.id].date)}`} right={untilLabel(info[m.id].days)} />
-                </li>
-              ))}
-            </ul>
-            <MoreButton shown={Math.min(reveal.count, shown.length)} total={shown.length} onMore={reveal.more} />
-            <p className="mt-6 text-xs text-muted">
-              {upcoming.filter((m) => ageOf(m)).length > 0 && 'Penanda usia adalah perkiraan, bukan klasifikasi resmi LSF. '}
-              Tanggal rilis mengikuti data TMDB untuk Indonesia.
-            </p>
-          </section>
-        </>
-      )}
-    </div>
-  )
-}
+import { useState } from 'react'
+import { Link } from 'react-router-dom'
+import { useFilms } from '../lib/films'
+import { ageOf } from '../lib/age'
+import { fmtReleaseLong, fmtReleaseShort, untilLabel } from '../lib/release'
+import FilmTabs from '../components/FilmTabs'
+import MovieCard from '../components/MovieCard'
+import PageHead from '../components/PageHead'
+import { Backdrop, Empty, ErrorBox, FilterSelect, MoreButton, Skeleton, useReveal } from '../components/ui'
+import { GRID } from './NowShowing'
+
+const SORTS = { rilis: 'Rilis terdekat', populer: 'Paling dinantikan' }
+
+// Film yang belum rilis. Belum bisa dipesan: jadwal dan tiket dibuka saat film rilis.
+export default function ComingSoon() {
+  const [genre, setGenre] = useState('Semua')
+  const [sort, setSort] = useState('rilis')
+  const reveal = useReveal(20)
+  const { data, loading, error, reload, info, upcoming, nowShowing } = useFilms(null)
+
+  if (error) return <ErrorBox message={error} onRetry={reload} />
+  if (loading && !data) {
+    return (
+      <div className="space-y-6">
+        <Skeleton className="h-48" />
+        <div className={GRID}>
+          {Array.from({ length: 5 }).map((_, i) => (
+            <Skeleton key={i} className="aspect-[2/3]" />
+          ))}
+        </div>
+      </div>
+    )
+  }
+
+  const counts = {}
+  for (const m of upcoming) counts[m.genre] = (counts[m.genre] || 0) + 1
+  const genres = Object.keys(counts).sort()
+  const activeGenre = genres.includes(genre) ? genre : 'Semua'
+  const shown = upcoming
+    .filter((m) => activeGenre === 'Semua' || m.genre === activeGenre)
+    .sort(
+      sort === 'populer'
+        ? (a, b) => (Number(b.popularity) || 0) - (Number(a.popularity) || 0)
+        : (a, b) => info[a.id].days - info[b.id].days || b.id - a.id
+    )
+  const first = upcoming[0] // yang paling dekat rilisnya
+
+  return (
+    <div className="space-y-8">
+      <PageHead
+        id="segera-judul"
+        title="Segera hadir"
+        tone="lilac"
+        sub="Film yang belum rilis. Belum bisa dipesan: jadwal dan tiket dibuka saat film rilis."
+      >
+        <FilmTabs active="soon" nowCount={nowShowing.length} soonCount={upcoming.length} className="mt-5" />
+      </PageHead>
+
+      {upcoming.length === 0 ? (
+        <Empty title="Belum ada film yang akan datang">
+          Daftar ini diperbarui otomatis dari TMDB setiap hari, jadi film baru akan muncul sendiri.
+        </Empty>
+      ) : (
+        <>
+          {/* petak besar: film yang paling dekat rilisnya */}
+          {first && (
+            <Link
+              to={`/film/${first.id}`}
+              className="on-photo nb-card nb-lift relative block overflow-hidden bg-[#13111f] p-6 text-white sm:p-8"
+            >
+              <div aria-hidden="true" className="absolute inset-0" style={{ background: `linear-gradient(120deg, ${first.poster_from}, ${first.poster_to})` }} />
+              <Backdrop src={first.backdrop_url} />
+              <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-r from-black/90 via-black/70 to-black/30" />
+              <div className="relative max-w-xl">
+                <p className="inline-block rounded-lg border-2 border-edge bg-[#ffe27a] px-2 py-0.5 text-xs font-bold text-[#14122b]">
+                  Rilis berikutnya
+                </p>
+                <p className="mt-3 font-display text-4xl font-extrabold leading-[1.05] tracking-tight sm:text-5xl">{first.title}</p>
+                <p className="mt-3 text-lg font-bold">
+                  {untilLabel(info[first.id].days)} <span className="font-normal text-white/85">· {fmtReleaseLong(info[first.id].date)}</span>
+                </p>
+                <p className="mt-2 line-clamp-2 text-sm text-white/90">{first.synopsis}</p>
+              </div>
+            </Link>
+          )}
+
+          <section aria-labelledby="daftar-soon">
+            <h2 id="daftar-soon" className="sr-only">
+              Daftar film segera hadir
+            </h2>
+            <div className="no-bar -mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0">
+              <FilterSelect id="kategori" label="Kategori" value={activeGenre} onChange={(v) => { setGenre(v); reveal.reset() }}>
+                <option value="Semua">Semua kategori ({upcoming.length})</option>
+                {genres.map((g) => (
+                  <option key={g} value={g}>
+                    {g} ({counts[g]})
+                  </option>
+                ))}
+              </FilterSelect>
+              <FilterSelect id="urut" label="Urutkan" value={sort} onChange={(v) => { setSort(v); reveal.reset() }}>
+                {Object.entries(SORTS).map(([k, v]) => (
+                  <option key={k} value={k}>
+                    {v}
+                  </option>
+                ))}
+              </FilterSelect>
+            </div>
+            <ul className={`mt-6 ${GRID}`}>
+              {shown.slice(0, reveal.count).map((m) => (
+                <li key={m.id}>
+                  <MovieCard movie={m} tag="soon" left={`Rilis ${fmtReleaseShort(info[m.id].date)}`} right={untilLabel(info[m.id].days)} />
+                </li>
+              ))}
+            </ul>
+            <MoreButton shown={Math.min(reveal.count, shown.length)} total={shown.length} onMore={reveal.more} />
+            <p className="mt-6 text-xs text-muted">
+              {upcoming.filter((m) => ageOf(m)).length > 0 && 'Penanda usia adalah perkiraan, bukan klasifikasi resmi LSF. '}
+              Tanggal rilis mengikuti data TMDB untuk Indonesia.
+            </p>
+          </section>
+        </>
+      )}
+    </div>
+  )
+}

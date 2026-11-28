@@ -5,7 +5,7 @@ import { supabase } from './supabase'
 // Login lewat Supabase Auth: email + kata sandi (daftar sendiri) atau akun Google.
 // Sesi disimpan otomatis di browser, jadi setelah login sekali, pengunjung langsung masuk tanpa mengisi apa pun.
 const RETURN_KEY = 'kursiku_return_to'
-const AUTH_PATHS = ['/masuk', '/daftar']
+const AUTH_PATHS = ['/masuk', '/daftar', '/lupa-sandi', '/atur-sandi']
 
 // Dicek sekali saat file dimuat (sebelum Supabase sempat merapikan alamat halaman).
 // Kalau halaman ini BUKAN hasil kembali dari Google / tautan email, sisa "halaman tujuan" lama dibuang.
@@ -51,6 +51,8 @@ const AuthContext = createContext({
   signIn: async () => {},
   signInEmail: async () => ({ error: '' }),
   signUpEmail: async () => ({ error: '', needsConfirm: false }),
+  requestReset: async () => ({ error: '' }),
+  updatePassword: async () => ({ error: '' }),
   signOut: async () => {},
 })
 
@@ -70,6 +72,7 @@ const MESSAGES = [
   [/email not confirmed/i, 'Emailmu belum dikonfirmasi. Buka kotak masuk emailmu, klik tautan konfirmasi, lalu masuk lagi.'],
   [/already registered|already been registered|already exists/i, 'Email ini sudah terdaftar. Coba masuk, atau pakai email lain.'],
   [/password should be at least|password is too short/i, 'Kata sandi terlalu pendek.'],
+  [/different from the old password|same as the old|should be different/i, 'Kata sandi baru harus berbeda dari yang lama.'],
   [/weak|pwned|easy to guess/i, 'Kata sandi terlalu mudah ditebak. Pakai kombinasi huruf dan angka yang lebih unik.'],
   [/rate limit|too many requests|security purposes/i, 'Terlalu banyak percobaan. Tunggu beberapa menit lalu coba lagi.'],
   [/signups? (are )?(not allowed|disabled)|signup is disabled/i, 'Pendaftaran email sedang dimatikan di server.'],
@@ -163,6 +166,18 @@ export function AuthProvider({ children }) {
     return { error: '', needsConfirm: !data.session }
   }, [])
 
+  // Kirim tautan atur ulang kata sandi ke email. Tautan membawa pengguna ke /atur-sandi (harus dibuka di browser yang sama).
+  const requestReset = useCallback(async (email) => {
+    const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: `${window.location.origin}/atur-sandi` })
+    return { error: error ? authMessage(error) : '' }
+  }, [])
+
+  // Ganti kata sandi akun yang sedang masuk (termasuk sesi sementara dari tautan atur ulang).
+  const updatePassword = useCallback(async (password) => {
+    const { error } = await supabase.auth.updateUser({ password })
+    return { error: error ? authMessage(error) : '' }
+  }, [])
+
   const signOut = useCallback(async () => {
     const { error } = await supabase.auth.signOut()
     if (error) setAuthError(error.message)
@@ -171,8 +186,8 @@ export function AuthProvider({ children }) {
   const clearError = useCallback(() => setAuthError(''), [])
 
   const value = useMemo(
-    () => ({ enabled: true, user, loading, authError, clearError, signIn, signInEmail, signUpEmail, signOut }),
-    [user, loading, authError, clearError, signIn, signInEmail, signUpEmail, signOut]
+    () => ({ enabled: true, user, loading, authError, clearError, signIn, signInEmail, signUpEmail, requestReset, updatePassword, signOut }),
+    [user, loading, authError, clearError, signIn, signInEmail, signUpEmail, requestReset, updatePassword, signOut]
   )
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }
