@@ -33,7 +33,7 @@ export default function Login() {
   }
 
   return (
-    <AuthShell title="Masuk" sub="Masuk untuk memesan tiket, melihat riwayat, dan memakai poinmu.">
+    <AuthShell tabs title="Masuk" sub="Masuk untuk memesan tiket, melihat riwayat, dan memakai poinmu.">
       <form onSubmit={onSubmit} noValidate className="space-y-4">
         <div>
           <label htmlFor="email" className="block text-sm font-semibold text-ink-2">

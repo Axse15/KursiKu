@@ -64,7 +64,7 @@ export default function Register() {
 
   const describedBy = error ? 'daftar-error' : undefined
   return (
-    <AuthShell title="Daftar" sub="Buat akun KursiKu. Gratis, cukup nama, email, dan kata sandi.">
+    <AuthShell tabs title="Daftar" sub="Buat akun KursiKu. Gratis, cukup nama, email, dan kata sandi.">
       <form onSubmit={onSubmit} noValidate className="space-y-4">
         <div>
           <label htmlFor="nama-lengkap" className="block text-sm font-semibold text-ink-2">
