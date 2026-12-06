@@ -1,6 +1,7 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
+import { avatarUrl } from '../lib/auth'
 import { avatarPath, useProfile } from '../lib/profile'
 import { Avatar } from './AuthButton'
 import { btnGhost } from './ui'
@@ -58,6 +59,41 @@ function friendly(err) {
   return 'Gagal mengganti foto: ' + m
 }
 
+// Tampilan foto penuh: <dialog> bawaan browser (Escape menutup, fokus terkunci). Klik di luar foto juga menutup.
+function PhotoViewer({ src, onClose }) {
+  const ref = useRef(null)
+  useEffect(() => {
+    const d = ref.current
+    if (d && !d.open) d.showModal()
+  }, [])
+  return (
+    <dialog
+      ref={ref}
+      onClose={onClose}
+      onClick={(e) => e.target === ref.current && ref.current.close()}
+      aria-label="Foto profil"
+      className="m-auto max-h-[92vh] max-w-[92vw] border-0 bg-transparent p-0 backdrop:bg-black/80"
+    >
+      <div className="flex flex-col items-center gap-3">
+        <img
+          src={src}
+          alt="Foto profil ukuran penuh"
+          referrerPolicy="no-referrer"
+          className="aspect-square w-[min(88vw,360px)] rounded-2xl border-2 border-edge bg-panel object-cover"
+        />
+        <div className="flex gap-2">
+          <a href={src} target="_blank" rel="noreferrer" className={btnGhost}>
+            Buka di tab baru
+          </a>
+          <button type="button" onClick={() => ref.current?.close()} className={btnGhost}>
+            Tutup
+          </button>
+        </div>
+      </div>
+    </dialog>
+  )
+}
+
 // Foto profil besar + tombol ganti / hapus. Foto disimpan di Supabase Storage (bucket "avatars"), alamatnya di tabel profiles.
 export default function AvatarUploader({ size = 96 }) {
   const { user } = useAuth()
@@ -65,6 +101,8 @@ export default function AvatarUploader({ size = 96 }) {
   const fileRef = useRef(null)
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState(null) // { ok, text }
+  const [viewing, setViewing] = useState(false)
+  const photo = profile?.avatar_url || avatarUrl(user)
 
   async function onPick(e) {
     const file = e.target.files?.[0]
@@ -110,7 +148,19 @@ export default function AvatarUploader({ size = 96 }) {
   return (
     <div className="flex flex-col items-start gap-3">
       <div className="flex items-center gap-4">
-        <Avatar user={user} size={size} />
+        {photo ? (
+          <button
+            type="button"
+            onClick={() => setViewing(true)}
+            aria-label="Lihat foto profil"
+            title="Klik untuk memperbesar"
+            className="shrink-0 cursor-zoom-in rounded-2xl"
+          >
+            <Avatar user={user} size={size} square />
+          </button>
+        ) : (
+          <Avatar user={user} size={size} square />
+        )}
         <div className="flex flex-wrap gap-2">
           <button type="button" onClick={() => fileRef.current?.click()} disabled={busy} className={btnGhost}>
             {busy ? 'Memproses…' : 'Ganti foto'}
@@ -122,6 +172,7 @@ export default function AvatarUploader({ size = 96 }) {
           )}
         </div>
       </div>
+      {viewing && photo && <PhotoViewer src={photo} onClose={() => setViewing(false)} />}
       <input ref={fileRef} type="file" accept={TYPES.join(',')} hidden onChange={onPick} aria-label="Pilih foto profil" />
       {msg && (
         <p role={msg.ok ? 'status' : 'alert'} className={`text-sm ${msg.ok ? 'text-ok' : 'text-danger'}`}>

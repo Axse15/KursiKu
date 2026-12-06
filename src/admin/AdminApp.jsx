@@ -146,7 +146,7 @@ function AccountBlock({ onNavigate }) {
           className={`${btnGhost} min-h-10 gap-1.5 whitespace-nowrap px-2 text-xs`}
         >
           <Icon name="logout" className="size-4" />
-          Keluar
+          Logout
         </button>
       </div>
     </div>

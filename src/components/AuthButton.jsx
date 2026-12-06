@@ -5,17 +5,18 @@ import { useProfile } from "../lib/profile";
 import { forgetAdmin, useIsAdmin } from "../lib/admin";
 
 // Foto profil: foto yang diunggah di halaman Profil, atau foto akun Google, atau huruf pertama nama kalau tidak ada / gagal dimuat.
-export function Avatar({ user, size = 32 }) {
+export function Avatar({ user, size = 32, square = false }) {
   const { profile } = useProfile();
   const src = profile?.avatar_url || avatarUrl(user);
   const name = profile?.full_name || displayName(user);
   // key = alamat foto, supaya status "gagal dimuat" ikut direset saat foto diganti
-  return <AvatarImage key={src} src={src} name={name} size={size} />;
+  return <AvatarImage key={src} src={src} name={name} size={size} square={square} />;
 }
 
-function AvatarImage({ src, name, size }) {
+function AvatarImage({ src, name, size, square }) {
   const [broken, setBroken] = useState(false);
   const box = { width: size, height: size };
+  const shape = square ? "rounded-2xl" : "rounded-full";
   if (src && !broken) {
     return (
       <img
@@ -26,7 +27,7 @@ function AvatarImage({ src, name, size }) {
         style={box}
         referrerPolicy="no-referrer" // foto profil Google sering gagal dimuat tanpa ini
         onError={() => setBroken(true)}
-        className="shrink-0 rounded-full border-2 border-edge object-cover"
+        className={`shrink-0 ${shape} border-2 border-edge object-cover`}
       />
     );
   }
@@ -34,14 +35,14 @@ function AvatarImage({ src, name, size }) {
     <span
       aria-hidden="true"
       style={{ ...box, fontSize: size / 2.2 }}
-      className="flex shrink-0 items-center justify-center rounded-full border-2 border-edge bg-accent font-bold text-on-accent"
+      className={`flex shrink-0 items-center justify-center ${shape} border-2 border-edge bg-accent font-bold text-on-accent`}
     >
       {name[0]?.toUpperCase()}
     </span>
   );
 }
 
-// Menu akun di header: foto + nama membuka daftar kecil (Profil, Riwayat pesanan, Keluar). Belum login: tombol Daftar dan Masuk.
+// Menu akun di header: foto + nama membuka daftar kecil (Profil, Riwayat pesanan, Logout). Belum login: tombol Daftar dan Masuk.
 // Tidak tampil sama sekali kalau di luar AuthProvider.
 export default function AuthButton() {
   const { enabled, user, loading, authError, clearError, signOut } = useAuth();
@@ -146,7 +147,7 @@ export default function AuthButton() {
                 }}
                 className={`${item} mt-1 border-t-2 border-line pt-0.5 text-danger`}
               >
-                Keluar
+                Logout
               </button>
             </div>
           )}

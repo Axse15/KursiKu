@@ -412,7 +412,7 @@ export default function Profile() {
           <h2 id="akun-judul" className="sr-only">
             Akun
           </h2>
-          <AvatarUploader size={96} />
+          <AvatarUploader size={112} />
           <div className="mt-5 min-w-0 border-t-2 border-edge pt-4">
             <p className="break-words font-display text-2xl font-extrabold leading-tight tracking-tight">
               {name}
@@ -667,7 +667,7 @@ export default function Profile() {
 
       <section className="flex flex-wrap items-center gap-3">
         <button type="button" onClick={signOut} className={btnGhost}>
-          Keluar
+          Logout
         </button>
         {profile &&
           (confirmReset ? (
