@@ -77,6 +77,7 @@ const MESSAGES = [
   [/rate limit|too many requests|security purposes/i, 'Terlalu banyak percobaan. Tunggu beberapa menit lalu coba lagi.'],
   [/signups? (are )?(not allowed|disabled)|signup is disabled/i, 'Pendaftaran email sedang dimatikan di server.'],
   [/unable to validate email|invalid format|email address .* is invalid/i, 'Format email tidak valid.'],
+  [/oauth callback with invalid state|bad_oauth|invalid_request|state parameter/i, 'Login Google terputus di tengah jalan. Buka kursi-ku-673w.vercel.app langsung di Chrome atau Safari (bukan dari dalam aplikasi lain), lalu coba lagi.'],
   [/failed to fetch|network|load failed/i, 'Tidak bisa terhubung ke server. Periksa koneksi internetmu.'],
 ]
 export function authMessage(err) {
@@ -101,7 +102,10 @@ export function AuthProvider({ children }) {
   navigateRef.current = navigate
   const [user, setUser] = useState(null)
   const [loading, setLoading] = useState(true)
-  const [authError, setAuthError] = useState(errorFromUrl)
+  const [authError, setAuthError] = useState(() => {
+    const e = errorFromUrl()
+    return e ? (MESSAGES.some(([re]) => re.test(e)) ? authMessage({ message: e }) : e) : ''
+  })
 
   useEffect(() => {
     let active = true

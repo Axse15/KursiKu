@@ -98,7 +98,7 @@ export default function Ticket() {
           role="status"
           className="mx-auto mb-6 max-w-3xl rounded-xl border-2 border-ok/40 bg-ok-bg p-3 text-sm font-medium text-ok print:hidden"
         >
-          Pembayaran simulasi berhasil. Ini e-tiket kamu.
+          Pembayaran berhasil. Ini e-tiket kamu.
           {earned > 0 && (
             <>
               {" "}

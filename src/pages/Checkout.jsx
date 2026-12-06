@@ -81,9 +81,9 @@ export default function Checkout() {
 
   const { user, loading: authLoading, authError } = useAuth()
   const { profile } = useProfile()
-  // null = belum diketik, jadi nama otomatis: nama panggilan di profil, atau nama depan akunmu
+  // null = belum diketik, jadi nama otomatis: nama panggilan di profil, lalu nama depan dari nama lengkap di profil, lalu nama depan akunmu
   const [typed, setTyped] = useState(null)
-  const name = typed ?? (user ? (profile?.nickname || firstName(user)).slice(0, 30) : '')
+  const name = typed ?? (user ? (profile?.nickname || (profile?.full_name || '').trim().split(/\s+/)[0] || firstName(user)).slice(0, 30) : '')
   const [methodId, setMethodId] = useState(METHODS[0].id)
   const method = METHODS.find((m) => m.id === methodId) || METHODS[0]
   const [step, setStep] = useState('form') // 'form' = isi data, 'pay' = tampilan QR / virtual account

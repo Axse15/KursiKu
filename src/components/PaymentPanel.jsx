@@ -7,7 +7,7 @@ import { btnGhost, btnPrimary } from './ui'
 // Langkah pembayaran: QR untuk QRIS/e-wallet, nomor virtual account untuk transfer bank / mobile banking
 // (pembeli memilih salah satu dari banyak bank), dengan hitung mundur.
 // QRIS dan e-wallet: pembayaran terdeteksi sendiri setelah 10-20 detik (payment.paidAt), lalu onPaid dipanggil otomatis.
-// Transfer bank: pengguna menekan "Saya sudah transfer". Tidak ada pengecekan ke bank sungguhan.
+// Transfer bank: pembayaran juga terdeteksi sendiri, setelah jeda singkat 3-5 detik. Tidak ada pengecekan ke bank sungguhan.
 export default function PaymentPanel({ method, payment, paying, error, onPaid, onBack, onRenew }) {
   const [now, setNow] = useState(() => Date.now())
   const [bank, setBank] = useState(BANKS[0])
@@ -30,19 +30,24 @@ export default function PaymentPanel({ method, payment, paying, error, onPaid, o
   const isBank = method.id === 'bank'
   const isQr = !isBank
 
-  // QRIS / e-wallet: setelah jeda acak, pembayaran dianggap masuk
+  // Waktu pembayaran "terdeteksi": QRIS / e-wallet 10-20 detik (payment.paidAt), transfer bank 3-5 detik sejak halaman ini tampil
+  const bankAt = useRef({ ref: null, at: 0 })
+  if (isBank && bankAt.current.ref !== payment.ref) bankAt.current = { ref: payment.ref, at: Date.now() + 3000 + Math.floor(Math.random() * 2001) }
+  const paidAt = isBank ? bankAt.current.at : payment.paidAt
+
+  // setelah jeda, pembayaran dianggap masuk
   useEffect(() => {
-    if (!isQr || firedFor.current === payment.ref) return undefined
+    if (firedFor.current === payment.ref) return undefined
     const t = setTimeout(
       () => {
         if (Date.now() >= payment.expiresAt) return // sudah kedaluwarsa: pengguna harus membuat kode baru
         firedFor.current = payment.ref
         paidRef.current()
       },
-      Math.max(0, payment.paidAt - Date.now())
+      Math.max(0, paidAt - Date.now())
     )
     return () => clearTimeout(t)
-  }, [isQr, payment.ref, payment.paidAt, payment.expiresAt])
+  }, [payment.ref, paidAt, payment.expiresAt])
 
   async function copyVa() {
     try {
@@ -134,7 +139,7 @@ export default function PaymentPanel({ method, payment, paying, error, onPaid, o
             <dt className="sr-only">Cara bayar</dt>
             <dd className="text-ink-2">
               {isBank
-                ? `Buka aplikasi mobile banking ${bank.name}, pilih Transfer lalu Virtual Account, masukkan nomor virtual account ini, dan bayar tepat sesuai total. Setelah berhasil, kembali ke sini dan tekan "Saya sudah transfer".`
+                ? `Buka aplikasi mobile banking ${bank.name}, pilih Transfer lalu Virtual Account, masukkan nomor virtual account ini, dan bayar tepat sesuai total. Halaman ini lanjut sendiri setelah pembayaran terdeteksi.`
                 : method.id === 'ewallet'
                   ? 'Buka aplikasi e-wallet, pilih Scan/Bayar, lalu pindai kode QR ini.'
                   : 'Buka aplikasi mobile banking atau e-wallet yang mendukung QRIS, pilih Scan, lalu pindai kode QR ini.'}
@@ -143,8 +148,8 @@ export default function PaymentPanel({ method, payment, paying, error, onPaid, o
         </dl>
       </div>
 
-      {/* QRIS / e-wallet: status otomatis, tidak ada tombol bayar */}
-      {isQr && !expired && (
+      {/* status otomatis, tidak ada tombol bayar */}
+      {!expired && (
         <div role="status" className="mt-4 flex items-center gap-3 rounded-xl border-2 border-edge bg-panel p-3 text-sm font-bold">
           {paying ? (
             <>
@@ -183,10 +188,6 @@ export default function PaymentPanel({ method, payment, paying, error, onPaid, o
         {expired ? (
           <button type="button" onClick={onRenew} className={`${btnPrimary} sm:flex-1`}>
             Buat kode baru
-          </button>
-        ) : isBank ? (
-          <button type="button" onClick={onPaid} disabled={paying} className={`${btnPrimary} sm:flex-1`}>
-            {paying ? 'Memeriksa pembayaran…' : 'Saya sudah transfer'}
           </button>
         ) : error && !paying ? (
           // bayar otomatis sudah jalan tapi gagal menyimpan: beri jalan untuk mencoba lagi

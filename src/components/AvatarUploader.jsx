@@ -123,7 +123,6 @@ export default function AvatarUploader({ size = 96 }) {
         </div>
       </div>
       <input ref={fileRef} type="file" accept={TYPES.join(',')} hidden onChange={onPick} aria-label="Pilih foto profil" />
-      <p className="text-xs text-muted">JPG, PNG, atau WebP. Foto dipotong persegi dan dikecilkan otomatis.</p>
       {msg && (
         <p role={msg.ok ? 'status' : 'alert'} className={`text-sm ${msg.ok ? 'text-ok' : 'text-danger'}`}>
           {msg.text}

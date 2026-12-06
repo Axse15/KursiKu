@@ -1,6 +1,7 @@
 import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useCinema } from '../lib/cinema'
+import { useProfile } from '../lib/profile'
 import { rupiah } from '../lib/config'
 import { supabase, unwrap } from '../lib/supabase'
 import { useAsync } from '../lib/useAsync'
@@ -61,6 +62,7 @@ export default function Cinemas() {
   const [params, setParams] = useSearchParams()
   const { cinemas, selected, select, loading, error, reload } = useCinema()
   const geo = useUserLocation({ auto: false })
+  const { profile } = useProfile()
   const filmsToday = useFilmsToday()
   const mapRef = useRef(null)
 
@@ -71,8 +73,9 @@ export default function Cinemas() {
   const [focusId, setFocusId] = useState(null)
   const reveal = useReveal(PAGE)
 
-  // kota aktif: pilihan pengguna (?kota=), lalu kota bioskop pilihannya, lalu Jakarta
-  const wanted = params.get('kota') || selected?.city || 'Jakarta'
+  // kota aktif: pilihan pengguna (?kota=), lalu kota di profil, lalu kota bioskop pilihannya, lalu Jakarta
+  const known = (n) => CITIES.some((c) => c.name.toLowerCase() === String(n || '').trim().toLowerCase())
+  const wanted = params.get('kota') || (known(profile?.city) ? profile.city.trim() : '') || selected?.city || 'Jakarta'
   const city = CITIES.find((c) => c.name.toLowerCase() === wanted.toLowerCase()) || CITIES[0]
   const geoOn = useGeo && geo.status === 'ok'
   const origin = useMemo(
@@ -323,30 +326,6 @@ export default function Cinemas() {
           <MoreButton shown={visible.length} total={shown.length} onMore={reveal.more} step={PAGE} noun="bioskop" />
         </section>
       </div>
-
-      {/* tiket XXI dan CGV hanya bisa dibeli di situs resmi mereka */}
-      <section aria-labelledby="resmi-judul" className="space-y-3">
-        <h2 id="resmi-judul" className="font-display text-xl font-extrabold">
-          Mau jadwal dan tiket XXI atau CGV sungguhan?
-        </h2>
-        <div className="grid gap-4 sm:grid-cols-2">
-          {[
-            ['XXI', 'bg-tile-yellow', 'Jadwal dan tiket XXI, The Premiere, dan IMAX.'],
-            ['CGV', 'bg-tile-pink', 'Jadwal dan tiket CGV, termasuk 4DX, ScreenX, dan Sweetbox.'],
-          ].map(([name, tone, text]) => (
-            <a key={name} href={BRAND_SITES[name]} target="_blank" rel="noopener noreferrer" className={`nb-card nb-lift flex items-center justify-between gap-4 p-4 ${tone}`}>
-              <span>
-                <span className="block font-display text-lg font-extrabold leading-tight">Beli tiket {name} di situs resminya</span>
-                <span className="mt-1 block text-sm text-ink-2">{text}</span>
-              </span>
-              <span aria-hidden="true" className="text-2xl font-bold">
-                ↗
-              </span>
-            </a>
-          ))}
-        </div>
-        <p className="text-xs text-muted">KursiKu bukan mitra XXI atau CGV dan tidak menjual tiket mereka. Jadwal, kursi, dan pembayaran di KursiKu hanya simulasi.</p>
-      </section>
     </div>
   )
 }

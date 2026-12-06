@@ -69,7 +69,7 @@ export default function RefundBox({ code }) {
       <h2 id="batal-judul" className="font-display text-lg font-extrabold">Batalkan tiket</h2>
       <p className="mt-1 text-sm text-ink-2">
         Bisa diajukan sampai {fmtDeadline(data.deadline)} (2 jam sebelum tayang) dan hanya kalau tiket belum dipindai. Admin yang menyetujui.
-        Kursi dibebaskan dan poin yang kamu pakai dikembalikan. Pembayaran di KursiKu hanya simulasi, jadi tidak ada uang sungguhan yang dikembalikan.
+        Kursi dibebaskan dan poin yang kamu pakai dikembalikan.
       </p>
       {!open ? (
         <button type="button" onClick={() => setOpen(true)} className={`${btnGhost} mt-3`}>
