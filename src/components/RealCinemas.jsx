@@ -26,7 +26,7 @@ function SearchNote() {
 
 // Bioskop SUNGGUHAN (XXI, CGV, Cinépolis, dll.) dari OpenStreetMap. Hanya info lokasi, rute, dan tautan ke situs resminya.
 // Tiketnya tidak bisa dibeli di KursiKu: tidak ada API publik resmi untuk jadwal dan pembayaran mereka.
-export default function RealCinemas({ initialCity = '' }) {
+export default function RealCinemas({ initialCity = '', onData = null }) {
   const startCity = CITIES.find((c) => c.name.toLowerCase() === initialCity.toLowerCase()) || null
   const [radius, setRadius] = useState(5)
   const [origin, setOrigin] = useState(startCity ? { lat: startCity.lat, lon: startCity.lon, label: `pusat kota ${startCity.name}` } : null)
@@ -61,6 +61,12 @@ export default function RealCinemas({ initialCity = '' }) {
       })
     return () => ctrl.abort()
   }, [origin, radius])
+
+  // beri tahu halaman induk (untuk peta) bioskop apa yang sedang tampil
+  useEffect(() => {
+    if (onData) onData(state.status === 'done' ? state.items : [])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state.status, state.items])
 
   function useMyLocation() {
     setGeoMsg('')

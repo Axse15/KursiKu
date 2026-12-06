@@ -1,12 +1,24 @@
 import { supabase, unwrap } from './supabase'
 import { useAsync } from './useAsync'
+import { inMonthEnd } from './promo'
 
 // Kode promo yang bisa dipakai HARI INI oleh akun yang sedang login: kode yang "terbuka" hari ini (acak per hari)
 // dan belum pernah dipakai akun itu (sekali pakai). Pengunjung tanpa login melihat semua kode yang terbuka hari ini.
 // Keputusannya diambil database lewat todays_promos() (supabase-v8.sql), jadi tampilan dan penjaga di server
 // selalu sepaham. Gagal/fungsi belum ada -> error, pemanggil yang memutuskan.
 export function usePromos() {
-  return useAsync(async () => unwrap(await supabase.rpc('todays_promos')) || [], [])
+  return useAsync(async () => {
+    const list = unwrap(await supabase.rpc('todays_promos')) || []
+    // Promo akhir bulan (supabase-v16.sql): fungsi todays_promos belum tahu aturan ini, jadi disaring dan dilengkapi di sini.
+    // Penjaga di server (trigger pada bookings) tetap menolak pemakaian di luar harinya.
+    try {
+      const rows = unwrap(await supabase.from('promos').select('code, month_end_days'))
+      const days = new Map(rows.map((r) => [r.code, r.month_end_days]))
+      return list.map((p) => ({ ...p, month_end_days: days.get(p.code) ?? null })).filter((p) => inMonthEnd(p))
+    } catch {
+      return list // kolom belum ada: perilaku lama
+    }
+  }, [])
 }
 
 // Semua promo, termasuk yang sudah nonaktif, dalam bentuk { KODE: promo }. Untuk menghitung ulang total tiket lama.

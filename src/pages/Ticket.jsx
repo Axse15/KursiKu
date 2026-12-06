@@ -8,6 +8,7 @@ import { sortSeats } from "../lib/seats";
 import { orderTotals } from "../lib/order";
 import { usePromoMap } from "../lib/usePromos";
 import { Empty, ErrorBox, Skeleton, btnGhost } from "../components/ui";
+import RefundBox from "../components/RefundBox";
 import { SCAN_EVENT } from "../components/ScanNotifier";
 
 const fmtScan = (iso) =>
@@ -72,6 +73,7 @@ export default function Ticket() {
   if (!rows || rows.length === 0) {
     return (
       <Empty title="Tiket tidak ditemukan">
+        <RefundBox code={code} />
         Periksa kembali kode booking kamu.{" "}
         <Link to="/" className="font-semibold text-accent-ink underline">
           Ke beranda
@@ -198,6 +200,7 @@ export default function Ticket() {
           Riwayat pesanan
         </Link>
       </div>
+      <RefundBox code={code} />
     </section>
   );
 }
