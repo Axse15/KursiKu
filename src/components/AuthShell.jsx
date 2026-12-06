@@ -34,8 +34,8 @@ const PERKS = [
     ),
   },
   {
-    head: 'Kode promo',
-    body: 'Kode promo harian hanya bisa dipakai oleh akun yang sudah masuk.',
+    head: 'Promo',
+    body: 'Promo harian hanya bisa dipakai oleh akun yang sudah masuk.',
     svg: (
       <svg {...icon}>
         <path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V4h9l8.6 8.6a2 2 0 0 1 0 2.8z" />

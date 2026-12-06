@@ -17,7 +17,10 @@ export function useRanking() {
 
   let rows = null
   if (films.data && sales.data) {
-    const alts = buildAlternatives(films.movies, sales.data, films.nowShowing.map((m) => m.id))
+    // Hanya film yang masih punya jadwal: film yang laku bulan lalu tapi sudah turun tayang akan membuka halaman tanpa jadwal.
+    const showingIds = films.nowShowing.map((m) => m.id)
+    const showing = new Set(showingIds)
+    const alts = buildAlternatives(films.movies, sales.data, showingIds).filter((a) => showing.has(a.movie.id))
     rows = saw(alts, DEFAULT_WEIGHTS).rows
   }
 

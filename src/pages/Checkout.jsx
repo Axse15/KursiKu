@@ -132,7 +132,7 @@ export default function Checkout() {
   async function applyCode() {
     const code = normalizeCode(promoInput)
     if (!code) {
-      setPromoMsg({ ok: false, text: 'Ketik kode promo dulu.' })
+      setPromoMsg({ ok: false, text: 'Ketik kodenya dulu.' })
       return
     }
     setPromoBusy(true)
@@ -144,7 +144,7 @@ export default function Checkout() {
     const failure = promoError || status?.error
     if (failure) {
       setPromo(null)
-      setPromoMsg({ ok: false, text: 'Kode promo belum bisa diperiksa: ' + failure.message })
+      setPromoMsg({ ok: false, text: 'Promo belum bisa diperiksa: ' + failure.message })
       return
     }
     const state = status?.data
@@ -152,7 +152,7 @@ export default function Checkout() {
       state === 'used'
         ? 'Kode ini sudah pernah kamu pakai. Setiap kode hanya bisa dipakai sekali per akun.'
         : state === 'closed'
-          ? 'Kode ini tidak berlaku hari ini. Kode promo hanya terbuka di hari-hari tertentu.'
+          ? 'Kode ini tidak berlaku hari ini. Promo hanya terbuka di hari-hari tertentu.'
           : null
     if (refused) {
       setPromo(null)
@@ -187,7 +187,7 @@ export default function Checkout() {
     }
     // kode sudah diketik tapi belum ditekan "Pakai": jangan diam-diam bayar tanpa potongan
     if (!promo && normalizeCode(promoInput)) {
-      setFormError('Kode promo belum dipakai. Tekan "Pakai" dulu supaya potongannya masuk, atau kosongkan kolom kodenya.')
+      setFormError('Promo belum dipakai. Tekan "Pakai" dulu supaya potongannya masuk, atau kosongkan kolom kodenya.')
       document.getElementById('promo')?.focus()
       return
     }
@@ -240,7 +240,7 @@ export default function Checkout() {
         setPromoInput('')
         setStep('form') // total berubah: kembali ke langkah isi data
         setFormError(
-          (used ? 'Kode promo ini sudah pernah kamu pakai.' : 'Kode promo ini sudah tidak berlaku hari ini.') +
+          (used ? 'Promo ini sudah pernah kamu pakai.' : 'Promo ini sudah tidak berlaku hari ini.') +
             ' Total dikembalikan ke harga normal. Periksa lagi lalu bayar.'
         )
       } else if (/points_insufficient|points_login/.test(insertError.message || '')) {
@@ -387,7 +387,7 @@ export default function Checkout() {
       </div>
 
       <div>
-        <label htmlFor="promo" className="block text-sm font-semibold text-ink-2">Kode promo (opsional)</label>
+        <label htmlFor="promo" className="block text-sm font-semibold text-ink-2">Promo (opsional)</label>
         <div className="mt-1 flex gap-2">
           <input
             id="promo"
@@ -405,7 +405,7 @@ export default function Checkout() {
             autoCapitalize="characters"
             autoComplete="off"
             spellCheck={false}
-            placeholder="Masukkan kode promo"
+            placeholder="Ketik kode promo di sini"
             aria-describedby="promo-info"
             className={`${fieldCls} min-w-0 flex-1 uppercase tracking-wide disabled:opacity-60`}
           />
@@ -418,7 +418,7 @@ export default function Checkout() {
           )}
         </div>
         <p id="promo-info" role={promoMsg ? (promoMsg.ok ? 'status' : 'alert') : undefined} className={`mt-1 text-sm ${promoMsg ? (promoMsg.ok ? 'text-ok' : 'text-danger') : 'text-faint'}`}>
-          {promoMsg ? promoMsg.text : <>Kode hari ini ada di <Link to="/promo" className="font-semibold text-accent-ink underline">halaman promo</Link>. Satu kode hanya bisa dipakai sekali.</>}
+          {promoMsg ? promoMsg.text : <>Promo hari ini ada di <Link to="/promo" className="font-semibold text-accent-ink underline">halaman promo</Link>. Satu promo hanya bisa dipakai sekali.</>}
         </p>
       </div>
 

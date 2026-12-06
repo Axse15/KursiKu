@@ -75,7 +75,7 @@ export function promoTerms(p) {
  * @returns {{ok: true, discount: number, total: number} | {ok: false, reason: string}}
  */
 export function applyPromo(promo, { subtotal, seatCount, startsAt, now = new Date() }) {
-  if (!promo || !promo.active) return { ok: false, reason: 'Kode promo tidak ditemukan.' }
+  if (!promo || !promo.active) return { ok: false, reason: 'Promo tidak ditemukan.' }
   if (promo.valid_until && todayWib(now) > promo.valid_until) return { ok: false, reason: 'Promo ini sudah berakhir.' }
   if (!inMonthDays(promo, now)) return { ok: false, reason: `Promo ini hanya berlaku di ${monthDaysText(monthDaysOf(promo))}.` }
   if (seatCount < promo.min_seats) return { ok: false, reason: `Promo ini butuh minimal ${promo.min_seats} kursi.` }

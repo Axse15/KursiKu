@@ -1,5 +1,5 @@
-import { Suspense, lazy, useState } from "react";
-import { Link, Navigate, Route, Routes, useLocation } from "react-router-dom";
+import { Suspense, lazy, useEffect, useState } from "react";
+import { Link, Navigate, Route, Routes, useLocation, useNavigationType } from "react-router-dom";
 import { isConfigured } from "./lib/supabase";
 import { Empty, Skeleton, btnPrimary } from "./components/ui";
 import ErrorBoundary from "./components/ErrorBoundary";
@@ -276,6 +276,31 @@ function NotFound() {
   );
 }
 
+// Pindah halaman: gulir ke atas, atau ke bagian yang dituju kalau alamatnya memakai #bagian (mis. /promo#promo-judul).
+// Tombol Kembali tidak diganggu: browser mengembalikan posisi gulir sendiri.
+function ScrollManager() {
+  const { pathname, hash } = useLocation();
+  const type = useNavigationType();
+  useEffect(() => {
+    if (type === "POP") return undefined;
+    if (!hash) {
+      window.scrollTo(0, 0);
+      return undefined;
+    }
+    const id = decodeURIComponent(hash.slice(1));
+    let tries = 0;
+    let timer;
+    const go = () => {
+      const el = document.getElementById(id);
+      if (el) window.scrollTo({ top: Math.max(0, el.getBoundingClientRect().top + window.scrollY - 96), behavior: "smooth" });
+      else if (tries++ < 10) timer = setTimeout(go, 100); // bagian ini belum tampil: tunggu isi halaman
+    };
+    timer = setTimeout(go, 60);
+    return () => clearTimeout(timer);
+  }, [pathname, hash, type]);
+  return null;
+}
+
 export default function App() {
   const location = useLocation();
 
@@ -304,6 +329,7 @@ export default function App() {
       <ProfileProvider>
         <CinemaProvider>
           <ScanNotifier />
+          <ScrollManager />
           <Layout>
             {/* key = alamat halaman: error di satu halaman hilang saat pindah halaman, dan isi halaman baru masuk dengan animasi */}
             <div key={location.pathname} className="route-in">
