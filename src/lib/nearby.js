@@ -26,6 +26,21 @@ export const CITIES = [
   { name: 'Denpasar', lat: -8.6705, lon: 115.2126 },
   { name: 'Palembang', lat: -2.9761, lon: 104.7754 },
   { name: 'Balikpapan', lat: -1.2379, lon: 116.8529 },
+  { name: 'Malang', lat: -7.9666, lon: 112.6326 },
+  { name: 'Bekasi', lat: -6.2383, lon: 106.9756 },
+  { name: 'Tangerang', lat: -6.1783, lon: 106.6319 },
+  { name: 'Depok', lat: -6.4025, lon: 106.7942 },
+  { name: 'Bogor', lat: -6.5971, lon: 106.806 },
+  { name: 'Surakarta', lat: -7.5666, lon: 110.8167 },
+  { name: 'Cirebon', lat: -6.732, lon: 108.5523 },
+  { name: 'Batam', lat: 1.0456, lon: 104.0305 },
+  { name: 'Pekanbaru', lat: 0.5071, lon: 101.4478 },
+  { name: 'Padang', lat: -0.9471, lon: 100.4172 },
+  { name: 'Bandar Lampung', lat: -5.4292, lon: 105.261 },
+  { name: 'Pontianak', lat: -0.0263, lon: 109.3425 },
+  { name: 'Banjarmasin', lat: -3.3194, lon: 114.5908 },
+  { name: 'Samarinda', lat: -0.5022, lon: 117.1536 },
+  { name: 'Manado', lat: 1.4748, lon: 124.8421 },
 ]
 
 export const RADII_KM = [3, 5, 10, 20]
