@@ -54,6 +54,12 @@ if (error) {
   fail(`sync_movies: ${error.message}.${hint}`)
 }
 
+// 4. Film yang sudah lewat dari jendela jadwal bawaan (~80 hari sejak rilis) tetap diberi jadwal, sampai 150 hari sejak rilis.
+//    Perlu supabase-v21-jadwal-film-lama.sql. Kalau belum dijalankan atau gagal, sinkron tetap dianggap berhasil.
+const extra = await supabase.rpc('jadwal_tambahan')
+if (extra.error) console.warn(`Jadwal tambahan dilewati: ${extra.error.message}${/jadwal_tambahan/.test(extra.error.message) ? ' (jalankan supabase-v21-jadwal-film-lama.sql di SQL Editor)' : ''}`)
+else console.log(`Jadwal tambahan: ${extra.data} sesi baru untuk film yang sudah lama tayang.`)
+
 const nSoon = items.filter((m) => m.soon).length
 console.log(`Selesai: ${data.film_diterima} film disinkronkan (${items.length - nSoon} sedang tayang, ${nSoon} segera hadir), ${data.film_dibuang} film lama dibuang, ${data.jadwal_baru} jadwal baru dibuat.`)
 for (const m of items) console.log(` - ${m.title}${m.soon ? ` (rilis ${m.release_date})` : ''}`)
