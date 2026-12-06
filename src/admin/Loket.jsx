@@ -1,19 +1,31 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { rupiah, ROWS, COLS, AISLE_AFTER } from "../lib/config";
-import { call, fmtDateTime } from "../lib/admin";
+import { call } from "../lib/admin";
 import { useAsync } from "../lib/useAsync";
 import { useAuth } from "../lib/auth";
 import { supabase, unwrap } from "../lib/supabase";
 import { makeCode } from "../lib/booking";
 import { isPremium, seatCode, seatPrice, sortSeats } from "../lib/seats";
-import { Badge, Empty, ErrorBox, Field, Flash, Page, Skeleton, btnPrimary, cardFlat, inputCls } from "./kit";
+import { Empty, ErrorBox, Field, Flash, Page, Skeleton, btnGhost, btnPrimary, cardFlat, inputCls } from "./kit";
 
 // Penjualan di loket: kasir menjual kursi lewat panel admin ini. Kursinya disimpan di tabel pesanan YANG SAMA
 // dengan pesanan online, jadi satu kursi hanya bisa terjual sekali di mana pun dibeli: aturan UNIQUE
 // (jadwal + kursi) di database menolak penjualan kedua, entah dari loket atau dari web.
 const PREFIX = "Loket: ";
 const isLoket = (name) => String(name || "").startsWith(PREFIX);
+const FIRST = 8; // film yang tampil sebelum "Tampilkan semua"
+
+const TZ = "Asia/Jakarta";
+const dayKey = (iso) => new Intl.DateTimeFormat("en-CA", { timeZone: TZ }).format(new Date(iso));
+const timeOf = (iso) =>
+  new Intl.DateTimeFormat("id-ID", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: TZ }).format(new Date(iso)).replace(".", ":");
+const dayLabel = (key) => {
+  const today = dayKey(new Date());
+  const tomorrow = dayKey(new Date(Date.now() + 864e5));
+  const long = new Intl.DateTimeFormat("id-ID", { weekday: "short", day: "numeric", month: "short", timeZone: TZ }).format(new Date(key + "T12:00:00+07:00"));
+  return key === today ? `Hari ini · ${long}` : key === tomorrow ? `Besok · ${long}` : long;
+};
 
 // kolom dipecah per seksi, dipisah lorong, sama seperti denah di halaman pembeli
 const SECTIONS = (() => {
@@ -23,12 +35,12 @@ const SECTIONS = (() => {
 
 function SeatBtn({ code, state, onToggle }) {
   const premium = isPremium(code);
-  const shape = premium ? "rounded-t-xl rounded-b-sm" : "rounded-md";
+  const shape = premium ? "rounded-t-xl rounded-b-md" : "rounded-lg";
   const styles = {
     free: "border-field bg-panel text-ink-2 hover:bg-raised",
     selected: "border-edge bg-accent font-bold text-on-accent",
     online: "cursor-not-allowed border-line bg-raised text-faint",
-    loket: "cursor-not-allowed border-line-strong bg-tile-yellow text-ink",
+    loket: "cursor-not-allowed border-edge bg-tile-yellow font-bold text-ink",
   };
   const text = { free: "tersedia", selected: "dipilih", online: "sudah terjual online", loket: "sudah terjual di loket" }[state];
   return (
@@ -38,16 +50,46 @@ function SeatBtn({ code, state, onToggle }) {
       aria-pressed={state === "selected"}
       disabled={state === "online" || state === "loket"}
       onClick={() => onToggle(code)}
-      className={`flex h-7 w-7 items-center justify-center border-2 text-[10px] font-medium sm:h-9 sm:w-9 sm:text-xs ${shape} ${styles[state]}`}
+      className={`flex h-8 w-8 items-center justify-center border-2 text-[11px] font-semibold transition-colors sm:h-10 sm:w-10 sm:text-xs ${shape} ${styles[state]}`}
     >
       {state === "online" ? "✕" : state === "loket" ? "L" : state === "selected" ? "✓" : code.slice(1)}
     </button>
   );
 }
 
+function Pill({ active, onClick, children }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={active}
+      onClick={onClick}
+      className={`min-h-10 rounded-xl border-2 border-line-strong px-3.5 text-sm font-bold ${active ? "border-edge bg-ink text-page" : "bg-panel text-ink hover:bg-raised"}`}
+    >
+      {children}
+    </button>
+  );
+}
+
+function Legend() {
+  const dot = "inline-flex h-5 w-5 items-center justify-center rounded-md border-2 text-[10px]";
+  return (
+    <ul className="mt-5 flex flex-wrap justify-center gap-x-5 gap-y-2 text-xs text-ink-2">
+      <li className="flex items-center gap-1.5"><span className={`${dot} border-field bg-panel`}>1</span>Tersedia</li>
+      <li className="flex items-center gap-1.5"><span className={`${dot} border-edge bg-accent text-on-accent`}>✓</span>Dipilih</li>
+      <li className="flex items-center gap-1.5"><span className={`${dot} border-line bg-raised text-faint`}>✕</span>Terjual online</li>
+      <li className="flex items-center gap-1.5"><span className={`${dot} border-edge bg-tile-yellow font-bold`}>L</span>Terjual di loket</li>
+      <li className="flex items-center gap-1.5"><span className={`${dot} rounded-t-lg border-field bg-panel`}>1</span>Premium (baris F-H)</li>
+    </ul>
+  );
+}
+
 export default function Loket() {
   const { user } = useAuth();
   const [showtimeId, setShowtimeId] = useState("");
+  const [cinema, setCinema] = useState("");
+  const [day, setDay] = useState("");
+  const [query, setQuery] = useState("");
+  const [showAll, setShowAll] = useState(false);
   const [selected, setSelected] = useState([]);
   const [buyer, setBuyer] = useState("");
   const [busy, setBusy] = useState(false);
@@ -57,9 +99,32 @@ export default function Loket() {
   // jadwal 3 hari ke depan; cukup untuk kasir
   const list = useAsync(() => call("admin_showtimes", { p_movie: null, p_cinema: null, p_days: 3 }), []);
   const upcoming = useMemo(
-    () => (list.data || []).filter((s) => new Date(s.starts_at).getTime() > Date.now() - 30 * 60 * 1000),
+    () =>
+      (list.data || [])
+        .filter((s) => new Date(s.starts_at).getTime() > Date.now() - 30 * 60 * 1000)
+        .sort((a, b) => new Date(a.starts_at) - new Date(b.starts_at)),
     [list.data],
   );
+  const cinemas = useMemo(() => [...new Set(upcoming.map((s) => s.cinema_name))].sort(), [upcoming]);
+  const days = useMemo(() => [...new Set(upcoming.map((s) => dayKey(s.starts_at)))], [upcoming]);
+  const activeDay = days.includes(day) ? day : days[0] || "";
+  const activeCinema = cinemas.includes(cinema) ? cinema : cinemas[0] || "";
+
+  // film di bioskop dan hari terpilih, tiap film dengan daftar jam tayangnya
+  const films = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    const map = new Map();
+    for (const s of upcoming) {
+      if (s.cinema_name !== activeCinema || dayKey(s.starts_at) !== activeDay) continue;
+      if (q && !String(s.movie_title).toLowerCase().includes(q)) continue;
+      if (!map.has(s.movie_title)) map.set(s.movie_title, []);
+      map.get(s.movie_title).push(s);
+    }
+    return [...map.entries()].sort((a, b) => a[0].localeCompare(b[0]));
+  }, [upcoming, activeCinema, activeDay, query]);
+  const shownFilms = showAll ? films : films.slice(0, FIRST);
+
+  const picked = upcoming.find((s) => String(s.id) === String(showtimeId)) || null;
 
   const [seatState, setSeatState] = useState({ loading: false, error: "", showtime: null, taken: new Map() });
   const load = useCallback(async () => {
@@ -86,9 +151,8 @@ export default function Loket() {
 
   const { showtime, taken } = seatState;
   // kursi yang baru saja terjual (mis. online) otomatis dilepas dari pilihan kasir
-  const chosen = selected.filter((c) => !taken.has(c));
+  const chosen = sortSeats(selected.filter((c) => !taken.has(c)));
   const total = showtime ? chosen.reduce((sum, c) => sum + seatPrice(c, showtime, 0), 0) : 0;
-
   const toggle = (code) => setSelected((s) => (s.includes(code) ? s.filter((x) => x !== code) : [...s, code]));
 
   async function sell() {
@@ -121,7 +185,7 @@ export default function Loket() {
       }
       return;
     }
-    setSold({ code, seats: sortSeats(chosen), total });
+    setSold({ code, seats: chosen, total });
     setSelected([]);
     setBuyer("");
     load();
@@ -134,6 +198,13 @@ export default function Loket() {
     return { online, loket, free: ROWS.length * COLS - taken.size };
   }, [taken]);
 
+  const stat = (n, label, tone) => (
+    <div className={`rounded-xl border-2 border-line-strong px-3 py-2 text-center ${tone}`}>
+      <p className="tnum font-display text-xl font-extrabold leading-none">{n}</p>
+      <p className="mt-1 text-[11px] font-bold text-ink-2">{label}</p>
+    </div>
+  );
+
   return (
     <Page
       id="loket-admin"
@@ -142,90 +213,180 @@ export default function Loket() {
     >
       <Flash flash={flash} onClose={() => setFlash(null)} />
       {list.error && <ErrorBox message={list.error} onRetry={list.reload} />}
-      {list.loading && !list.data && <Skeleton className="h-24" />}
+      {list.loading && !list.data && <Skeleton className="h-40" />}
       {list.data && upcoming.length === 0 && (
         <Empty title="Tidak ada jadwal dalam 3 hari ke depan">Tambahkan jadwal di menu Jadwal.</Empty>
       )}
-      {list.data && upcoming.length > 0 && (
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Jadwal tayang" className="sm:col-span-2">
-            <select value={showtimeId} onChange={(e) => setShowtimeId(e.target.value)} className={inputCls}>
-              <option value="">Pilih jadwal…</option>
-              {upcoming.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {fmtDateTime(s.starts_at)} · {s.movie_title} · {s.cinema_name} · {s.studio}
-                </option>
+
+      {/* LANGKAH 1: pilih bioskop, hari, lalu jam tayang */}
+      {list.data && upcoming.length > 0 && !showtime && (
+        <section aria-label="Pilih jadwal" className={`${cardFlat} space-y-4 p-4 sm:p-5`}>
+          <div>
+            <p className="mb-2 text-sm font-bold">1. Bioskop</p>
+            <div className="flex flex-wrap gap-2" role="group" aria-label="Bioskop">
+              {cinemas.map((c) => (
+                <Pill key={c} active={c === activeCinema} onClick={() => { setCinema(c); setShowAll(false); }}>
+                  {c}
+                </Pill>
               ))}
-            </select>
-          </Field>
-        </div>
+            </div>
+          </div>
+          <div>
+            <p className="mb-2 text-sm font-bold">2. Hari</p>
+            <div className="flex flex-wrap gap-2" role="group" aria-label="Hari tayang">
+              {days.map((d) => (
+                <Pill key={d} active={d === activeDay} onClick={() => { setDay(d); setShowAll(false); }}>
+                  {dayLabel(d)}
+                </Pill>
+              ))}
+            </div>
+          </div>
+          <div>
+            <p className="mb-2 text-sm font-bold">3. Film dan jam tayang</p>
+            <Field label="Cari film" className="mb-3 max-w-sm">
+              <input value={query} onChange={(e) => { setQuery(e.target.value); setShowAll(false); }} placeholder="Ketik judul film…" className={inputCls} />
+            </Field>
+            {films.length === 0 ? (
+              <p className="rounded-xl border-2 border-dashed border-line-strong p-4 text-sm text-muted">
+                Tidak ada jadwal untuk pilihan ini{query ? ` dengan kata "${query}"` : ""}.
+              </p>
+            ) : (
+              <ul className="grid gap-3 md:grid-cols-2">
+                {shownFilms.map(([title, items]) => (
+                  <li key={title} className="rounded-xl border-2 border-line-strong bg-panel p-3">
+                    <p className="font-display text-base font-extrabold leading-tight">{title}</p>
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      {items.map((s) => (
+                        <button
+                          key={s.id}
+                          type="button"
+                          onClick={() => setShowtimeId(String(s.id))}
+                          aria-label={`${title}, pukul ${timeOf(s.starts_at)}, ${s.studio}`}
+                          className="min-h-11 rounded-lg border-2 border-edge bg-tile-yellow px-3 text-left hover:brightness-95"
+                        >
+                          <span className="tnum block text-base font-extrabold leading-tight">{timeOf(s.starts_at)}</span>
+                          <span className="block text-[11px] font-bold text-ink-2">{s.studio}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {films.length > FIRST && (
+              <button type="button" onClick={() => setShowAll((a) => !a)} aria-expanded={showAll} className={`${btnGhost} mt-3`}>
+                {showAll ? `Tampilkan ${FIRST} film pertama saja` : `Tampilkan semua ${films.length} film`}
+              </button>
+            )}
+          </div>
+        </section>
       )}
 
-      {showtimeId && seatState.error && <ErrorBox message={seatState.error} onRetry={load} />}
-      {showtimeId && seatState.loading && <Skeleton className="mt-4 h-72" />}
-
-      {showtime && (
-        <div className="mt-5 grid gap-5 lg:grid-cols-[1fr_20rem]">
-          <section aria-label="Denah kursi" className={`${cardFlat} p-4`}>
-            <div className="mb-4 flex flex-wrap items-center gap-2 text-xs">
-              <Badge>{counts.free} kosong</Badge>
-              <Badge tone="ok">{counts.online} online</Badge>
-              <Badge tone="warn">{counts.loket} loket</Badge>
-              <span className="text-muted">Denah diperbarui otomatis tiap 8 detik.</span>
+      {/* LANGKAH 2: jadwal terpilih, denah, dan penjualan */}
+      {showtimeId && (
+        <section aria-label="Penjualan" className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-edge bg-tile-yellow p-4">
+            <div className="min-w-0">
+              <p className="font-display text-xl font-extrabold leading-tight">{picked?.movie_title || "Jadwal terpilih"}</p>
+              <p className="text-sm font-bold text-ink-2">
+                {picked ? `${picked.cinema_name} · ${picked.studio} · ${dayLabel(dayKey(picked.starts_at))} · ${timeOf(picked.starts_at)} WIB` : ""}
+              </p>
             </div>
-            <div className="mb-3 rounded-lg border-2 border-line-strong bg-raised py-1 text-center text-xs font-bold text-muted">LAYAR</div>
-            <div className="overflow-x-auto">
-              <div className="mx-auto w-fit space-y-1.5">
-                {ROWS.map((row) => (
-                  <div key={row} className="flex items-center gap-3">
-                    <span className="w-4 text-center text-xs font-bold text-muted">{row}</span>
-                    {SECTIONS.map((cols, i) => (
-                      <div key={i} className="flex gap-1.5">
-                        {cols.map((c) => {
-                          const code = seatCode(row, c);
-                          const st = taken.get(code) || (selected.includes(code) ? "selected" : "free");
-                          return <SeatBtn key={code} code={code} state={st} onToggle={toggle} />;
-                        })}
+            <button type="button" onClick={() => { setShowtimeId(""); setSeatState({ loading: false, error: "", showtime: null, taken: new Map() }); }} className={btnGhost}>
+              Ganti jadwal
+            </button>
+          </div>
+
+          {seatState.error && <ErrorBox message={seatState.error} onRetry={load} />}
+          {seatState.loading && <Skeleton className="h-72" />}
+
+          {showtime && (
+            <div className="grid gap-5 lg:grid-cols-[1fr_21rem]">
+              <div className={`${cardFlat} p-4 sm:p-6`}>
+                <div className="mb-5 grid grid-cols-3 gap-2 sm:max-w-md">
+                  {stat(counts.free, "Kosong", "bg-panel")}
+                  {stat(counts.online, "Online", "bg-tile-green")}
+                  {stat(counts.loket, "Loket", "bg-tile-yellow")}
+                </div>
+                <div aria-hidden="true" className="mx-auto mb-1 h-2 w-4/5 rounded-b-[50%] border-x-2 border-b-4 border-edge bg-raised" />
+                <p className="mb-5 text-center text-[11px] font-bold tracking-widest text-muted">LAYAR</p>
+                <div className="overflow-x-auto pb-2">
+                  <div className="mx-auto w-fit space-y-2">
+                    {ROWS.map((row) => (
+                      <div key={row} className="flex items-center gap-3">
+                        <span className={`w-5 text-center text-xs font-extrabold ${isPremium(row + "1") ? "text-accent-ink" : "text-muted"}`}>{row}</span>
+                        {SECTIONS.map((cols, i) => (
+                          <div key={i} className="flex gap-1.5">
+                            {cols.map((c) => {
+                              const code = seatCode(row, c);
+                              const st = taken.get(code) || (selected.includes(code) ? "selected" : "free");
+                              return <SeatBtn key={code} code={code} state={st} onToggle={toggle} />;
+                            })}
+                          </div>
+                        ))}
+                        <span className={`w-5 text-center text-xs font-extrabold ${isPremium(row + "1") ? "text-accent-ink" : "text-muted"}`}>{row}</span>
                       </div>
                     ))}
                   </div>
-                ))}
+                </div>
+                <Legend />
+                <p className="mt-3 text-center text-xs text-muted">Denah diperbarui otomatis tiap 8 detik.</p>
               </div>
-            </div>
-            <ul className="mt-4 flex flex-wrap justify-center gap-x-4 gap-y-1 text-xs text-muted">
-              <li>✕ terjual online</li>
-              <li>L terjual di loket</li>
-              <li>Baris F-H = Premium</li>
-            </ul>
-          </section>
 
-          <aside className={`${cardFlat} h-fit space-y-4 p-4`}>
-            <div>
-              <p className="text-sm font-bold">{fmtDateTime(showtime.starts_at)}</p>
-              <p className="text-xs text-muted">
-                Reguler {rupiah(showtime.price_regular)} · Premium {rupiah(showtime.price_premium)}
-              </p>
+              <aside className={`${cardFlat} h-fit space-y-4 p-4 lg:sticky lg:top-4`} aria-label="Ringkasan penjualan">
+                <div>
+                  <p className="text-xs font-bold text-muted">Harga per kursi</p>
+                  <p className="tnum text-sm">
+                    Reguler <b>{rupiah(showtime.price_regular)}</b> · Premium <b>{rupiah(showtime.price_premium)}</b>
+                  </p>
+                </div>
+                <div>
+                  <p className="text-xs font-bold text-muted">Kursi dipilih</p>
+                  {chosen.length === 0 ? (
+                    <p className="mt-1 text-sm text-ink-2">Pilih kursi di denah.</p>
+                  ) : (
+                    <ul className="mt-1.5 flex flex-wrap gap-1.5">
+                      {chosen.map((c) => (
+                        <li key={c}>
+                          <button
+                            type="button"
+                            onClick={() => toggle(c)}
+                            aria-label={`Batalkan kursi ${c}`}
+                            className="rounded-lg border-2 border-edge bg-accent px-2 py-1 text-xs font-extrabold text-on-accent"
+                          >
+                            {c} ×
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+                <Field label="Nama pembeli (opsional)" hint='Tercatat sebagai "Loket: nama".'>
+                  <input value={buyer} onChange={(e) => setBuyer(e.target.value)} maxLength={22} className={inputCls} />
+                </Field>
+                <div className="flex items-end justify-between border-t-2 border-dashed border-line-strong pt-3">
+                  <span className="text-sm font-bold text-ink-2">Total</span>
+                  <span className="tnum font-display text-2xl font-extrabold">{rupiah(total)}</span>
+                </div>
+                <button type="button" onClick={sell} disabled={busy || chosen.length === 0} className={`${btnPrimary} w-full`}>
+                  {busy ? "Menyimpan…" : `Jual ${chosen.length || ""} tiket`.replace("  ", " ")}
+                </button>
+                <p className="text-xs text-muted">Pembayaran di loket dicatat manual. Tidak ada diskon film, promo, atau poin.</p>
+                {sold && (
+                  <div role="status" className="rounded-xl border-2 border-edge bg-tile-green p-3 text-sm">
+                    <p className="font-extrabold">Terjual: {sold.seats.join(", ")}</p>
+                    <p>
+                      Kode <b className="tnum">{sold.code}</b> · {rupiah(sold.total)}
+                    </p>
+                    <Link to={`/tiket/${sold.code}`} className="font-bold underline">
+                      Buka tiket (QR)
+                    </Link>
+                  </div>
+                )}
+              </aside>
             </div>
-            <Field label="Nama pembeli (opsional)" hint="Tercatat sebagai &quot;Loket: nama&quot;.">
-              <input value={buyer} onChange={(e) => setBuyer(e.target.value)} maxLength={22} className={inputCls} />
-            </Field>
-            <p className="text-sm">
-              {chosen.length === 0 ? "Pilih kursi di denah." : `Kursi: ${sortSeats(chosen).join(", ")}`}
-            </p>
-            <p className="font-display text-2xl font-extrabold">{rupiah(total)}</p>
-            <button type="button" onClick={sell} disabled={busy || chosen.length === 0} className={`${btnPrimary} w-full`}>
-              {busy ? "Menyimpan…" : "Jual tiket loket"}
-            </button>
-            <p className="text-xs text-muted">Pembayaran di loket dicatat manual. Tidak ada diskon film, promo, atau poin.</p>
-            {sold && (
-              <div role="status" className="rounded-xl border-2 border-edge bg-tile-green p-3 text-sm">
-                <p className="font-bold">Terjual: {sold.seats.join(", ")}</p>
-                <p>Kode pesanan <b>{sold.code}</b> · {rupiah(sold.total)}</p>
-                <Link to={`/tiket/${sold.code}`} className="font-bold underline">Buka tiket (QR)</Link>
-              </div>
-            )}
-          </aside>
-        </div>
+          )}
+        </section>
       )}
     </Page>
   );

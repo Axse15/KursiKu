@@ -18,7 +18,7 @@ const FIELD = {
   min_seats: "Minimal kursi (1 sampai 10)",
   weekdays: "Hari berlaku",
   valid_until: "Berlaku sampai",
-  month_end_days: "Khusus akhir bulan (1 sampai 10 hari terakhir)",
+  month_days: "Tanggal berlaku tiap bulan",
   daily_chance: "Peluang buka harian (0 sampai 100)",
   genre: "Genre",
   duration_min: "Durasi (menit)",

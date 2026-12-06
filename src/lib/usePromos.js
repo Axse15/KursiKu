@@ -1,6 +1,6 @@
 import { supabase, unwrap } from './supabase'
 import { useAsync } from './useAsync'
-import { inMonthEnd } from './promo'
+import { inMonthDays } from './promo'
 
 // Kode promo yang bisa dipakai HARI INI oleh akun yang sedang login: kode yang "terbuka" hari ini (acak per hari)
 // dan belum pernah dipakai akun itu (sekali pakai). Pengunjung tanpa login melihat semua kode yang terbuka hari ini.
@@ -12,9 +12,9 @@ export function usePromos() {
     // Promo akhir bulan (supabase-v16.sql): fungsi todays_promos belum tahu aturan ini, jadi disaring dan dilengkapi di sini.
     // Penjaga di server (trigger pada bookings) tetap menolak pemakaian di luar harinya.
     try {
-      const rows = unwrap(await supabase.from('promos').select('code, month_end_days'))
-      const days = new Map(rows.map((r) => [r.code, r.month_end_days]))
-      return list.map((p) => ({ ...p, month_end_days: days.get(p.code) ?? null })).filter((p) => inMonthEnd(p))
+      const rows = unwrap(await supabase.from('promos').select('code, month_days, month_end_days'))
+      const extra = new Map(rows.map((r) => [r.code, r]))
+      return list.map((p) => ({ ...p, month_days: extra.get(p.code)?.month_days ?? null, month_end_days: extra.get(p.code)?.month_end_days ?? null })).filter((p) => inMonthDays(p))
     } catch {
       return list // kolom belum ada: perilaku lama
     }

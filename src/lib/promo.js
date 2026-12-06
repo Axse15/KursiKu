@@ -12,19 +12,49 @@ export function weekdayWib(date) {
 
 const todayWib = (now) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(now)
 
-// Hari ke-berapa dalam bulan ini (menurut WIB) dan jumlah hari bulan itu. Bulan Februari, 30, dan 31 hari ikut benar.
+// Hari ke-berapa dalam bulan ini (menurut WIB) dan jumlah hari bulan itu. Februari, 30, dan 31 hari ikut benar.
 export function monthPositionWib(now = new Date()) {
   const [y, m, d] = todayWib(now).split('-').map(Number)
   return { day: d, daysInMonth: new Date(Date.UTC(y, m, 0)).getUTCDate() }
 }
 
-// Promo akhir bulan: berlaku di N hari terakhir setiap bulan (N = month_end_days; kosong = tidak dipakai).
-// Dihitung dari hari pembelian, sama seperti "Berlaku sampai", bukan dari tanggal tayang filmnya.
-export function inMonthEnd(promo, now = new Date()) {
-  const n = promo?.month_end_days
-  if (!n) return true
+// Hari berlaku tiap bulan (promo.month_days): 1..31 = tanggal itu; -1 = hari terakhir bulan, -2 = sehari sebelumnya, dst.
+// Data lama (month_end_days = N hari terakhir) dibaca sebagai -1..-N. null/kosong = tidak dibatasi tanggal.
+export function monthDaysOf(p) {
+  if (Array.isArray(p?.month_days) && p.month_days.length) return p.month_days.map(Number)
+  const n = Number(p?.month_end_days)
+  return n > 0 ? Array.from({ length: n }, (_, i) => -(i + 1)) : []
+}
+
+// Tanggal-tanggal (1..N) yang aktif di satu bulan; dipakai untuk pratinjau di form admin.
+export function activeDaysIn(days, daysInMonth) {
+  const out = new Set()
+  for (const x of days) {
+    const d = x > 0 ? x : daysInMonth + x + 1
+    if (d >= 1 && d <= daysInMonth) out.add(d)
+  }
+  return [...out].sort((a, b) => a - b)
+}
+
+export function inMonthDays(promo, now = new Date()) {
+  const days = monthDaysOf(promo)
+  if (days.length === 0) return true
   const { day, daysInMonth } = monthPositionWib(now)
-  return day > daysInMonth - n
+  return activeDaysIn(days, daysInMonth).includes(day)
+}
+
+// "tanggal 1, 15", "hari terakhir bulan", "3 hari terakhir bulan", "tanggal 15 dan hari terakhir bulan"
+export function monthDaysText(days) {
+  const fixed = days.filter((x) => x > 0).sort((a, b) => a - b)
+  const rel = days.filter((x) => x < 0).map((x) => -x).sort((a, b) => a - b) // 1 = hari terakhir, 2 = sehari sebelumnya
+  const parts = []
+  if (fixed.length) parts.push(`tanggal ${fixed.join(', ')}`)
+  if (rel.length) {
+    const run = rel.every((x, i) => x === i + 1) // berurutan dari hari terakhir
+    if (run) parts.push(rel.length === 1 ? 'hari terakhir bulan' : `${rel.length} hari terakhir bulan`)
+    else for (const x of rel) parts.push(x === 1 ? 'hari terakhir bulan' : `${x - 1} hari sebelum akhir bulan`)
+  }
+  return parts.length > 1 ? parts.slice(0, -1).join(', ') + ' dan ' + parts[parts.length - 1] : parts[0] || ''
 }
 
 export const normalizeCode = (s) => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '')
@@ -33,7 +63,7 @@ export const normalizeCode = (s) => String(s || '').toUpperCase().replace(/[^A-Z
 export function promoTerms(p) {
   const t = []
   if (p.weekdays?.length) t.push(`Berlaku hari ${p.weekdays.map((d) => DAYS_ID[d]).join(', ')}`)
-  if (p.month_end_days) t.push(p.month_end_days === 1 ? 'Hanya di hari terakhir bulan' : `Hanya ${p.month_end_days} hari terakhir tiap bulan`)
+  if (monthDaysOf(p).length) t.push(`Hanya ${monthDaysText(monthDaysOf(p))}`)
   if (p.min_seats > 1) t.push(`Minimal ${p.min_seats} kursi`)
   if (p.max_discount) t.push(`Potongan maksimal Rp${p.max_discount.toLocaleString('id-ID')}`)
   if (p.valid_until) t.push(`Sampai ${p.valid_until}`)
@@ -47,7 +77,7 @@ export function promoTerms(p) {
 export function applyPromo(promo, { subtotal, seatCount, startsAt, now = new Date() }) {
   if (!promo || !promo.active) return { ok: false, reason: 'Kode promo tidak ditemukan.' }
   if (promo.valid_until && todayWib(now) > promo.valid_until) return { ok: false, reason: 'Promo ini sudah berakhir.' }
-  if (!inMonthEnd(promo, now)) return { ok: false, reason: promo.month_end_days === 1 ? 'Promo ini hanya berlaku di hari terakhir setiap bulan.' : `Promo ini hanya berlaku di ${promo.month_end_days} hari terakhir setiap bulan.` }
+  if (!inMonthDays(promo, now)) return { ok: false, reason: `Promo ini hanya berlaku di ${monthDaysText(monthDaysOf(promo))}.` }
   if (seatCount < promo.min_seats) return { ok: false, reason: `Promo ini butuh minimal ${promo.min_seats} kursi.` }
   if (promo.weekdays?.length && !promo.weekdays.includes(weekdayWib(new Date(startsAt)))) {
     return { ok: false, reason: `Promo ini hanya untuk jadwal hari ${promo.weekdays.map((d) => DAYS_ID[d]).join(', ')}.` }

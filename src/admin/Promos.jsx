@@ -3,6 +3,7 @@ import { rupiah } from "../lib/config";
 import { call, fmtLongDate, num } from "../lib/admin";
 import { useAsync } from "../lib/useAsync";
 import { supabase } from "../lib/supabase";
+import { activeDaysIn, monthDaysOf, monthDaysText } from "../lib/promo";
 import {
   Badge,
   ConfirmModal,
@@ -35,10 +36,77 @@ const blank = {
   min_seats: "1",
   weekdays: [],
   valid_until: "",
-  month_end_days: "",
+  month_days: [],
   daily_chance: "40",
   active: true,
 };
+
+const MONTHS_ID = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+
+// Kalender tanggal berlaku tiap bulan. Klik tanggal untuk menyalakan atau mematikan.
+// 1-31 = tanggal itu; "Hari terakhir" dan seterusnya dihitung dari akhir bulan, jadi tepat di 28/29/30/31.
+function MonthCalendar({ value, onChange }) {
+  const has = (d) => value.includes(d);
+  const toggle = (d) => onChange(has(d) ? value.filter((x) => x !== d) : [...value, d]);
+  const fromEnd = [
+    [-1, "Hari terakhir bulan"],
+    [-2, "Sehari sebelum akhir"],
+    [-3, "2 hari sebelum akhir"],
+  ];
+  const now = new Date();
+  const preview = [0, 1].map((k) => {
+    const d = new Date(now.getFullYear(), now.getMonth() + k, 1);
+    const dim = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+    return { label: `${MONTHS_ID[d.getMonth()]} ${d.getFullYear()}`, days: activeDaysIn(value, dim) };
+  });
+  const cell = (on) =>
+    `flex h-10 min-w-0 items-center justify-center rounded-lg border-2 text-sm font-bold ${on ? "border-edge bg-accent text-on-accent" : "border-line-strong bg-panel text-ink hover:bg-raised"}`;
+  return (
+    <fieldset className="sm:col-span-2">
+      <legend className="mb-1 text-sm font-bold">Tanggal berlaku tiap bulan</legend>
+      <div className="mb-2 flex flex-wrap gap-2">
+        <button type="button" className={btnSmall} onClick={() => onChange([-1])}>
+          Hanya hari terakhir bulan
+        </button>
+        <button type="button" className={btnSmall} onClick={() => onChange([-1, -2, -3])}>
+          3 hari terakhir bulan
+        </button>
+        <button type="button" className={btnSmall} onClick={() => onChange([])}>
+          Kosongkan
+        </button>
+      </div>
+      <div className="grid grid-cols-7 gap-1.5 sm:max-w-md" role="group" aria-label="Tanggal 1 sampai 31">
+        {Array.from({ length: 31 }, (_, i) => i + 1).map((d) => (
+          <button key={d} type="button" aria-pressed={has(d)} onClick={() => toggle(d)} className={cell(has(d))}>
+            {d}
+          </button>
+        ))}
+      </div>
+      <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="Dihitung dari akhir bulan">
+        {fromEnd.map(([v, label]) => (
+          <button key={v} type="button" aria-pressed={has(v)} onClick={() => toggle(v)} className={`${cell(has(v))} px-3`}>
+            {label}
+          </button>
+        ))}
+      </div>
+      <p className="mt-2 text-xs text-muted">
+        {value.length === 0
+          ? "Tidak ada yang dipilih = berlaku di tanggal berapa pun. "
+          : `Berlaku di ${monthDaysText(value)}, setiap bulan (WIB, dihitung dari hari pembelian). `}
+        Tanggal 29 sampai 31 tidak ada di bulan yang lebih pendek; pilih "Hari terakhir bulan" supaya selalu tepat di akhir bulan.
+      </p>
+      {value.length > 0 && (
+        <ul className="mt-1 space-y-0.5 text-xs text-ink-2">
+          {preview.map((m) => (
+            <li key={m.label}>
+              <b>{m.label}:</b> {m.days.length ? m.days.join(", ") : "tidak ada tanggal"}
+            </li>
+          ))}
+        </ul>
+      )}
+    </fieldset>
+  );
+}
 
 function PromoForm({ promo, onClose, onSaved }) {
   const creating = !promo;
@@ -52,7 +120,7 @@ function PromoForm({ promo, onClose, onSaved }) {
           min_seats: String(promo.min_seats),
           weekdays: promo.weekdays || [],
           valid_until: promo.valid_until || "",
-          month_end_days: promo.month_end_days ?? "",
+          month_days: monthDaysOf(promo),
           daily_chance: String(promo.daily_chance),
         }
       : blank,
@@ -86,13 +154,13 @@ function PromoForm({ promo, onClose, onSaved }) {
         active: f.active,
       };
       await call("admin_save_promo", { p, p_create: creating });
-      // pengaturan akhir bulan disimpan lewat fungsi terpisah (supabase-v16.sql)
-      const days = f.month_end_days === "" ? null : Number(f.month_end_days);
-      if (days !== null || (!creating && promo.month_end_days)) {
+      // tanggal berlaku disimpan lewat fungsi terpisah (supabase-v19-kalender-promo.sql)
+      const days = [...f.month_days].sort((x, y) => x - y);
+      if (days.length > 0 || monthDaysOf(promo).length > 0) {
         try {
-          await call("admin_set_promo_month_end", { p_code: p.code, p_days: days });
+          await call("admin_set_promo_month_days", { p_code: p.code, p_days: days });
         } catch (err) {
-          throw new Error(`Promo tersimpan, tapi pengaturan akhir bulan gagal: ${err.message} (sudah menjalankan supabase-v16.sql?)`);
+          throw new Error(`Promo tersimpan, tapi pengaturan tanggal gagal: ${err.message} (sudah menjalankan supabase-v19-kalender-promo.sql?)`);
         }
       }
       onSaved(
@@ -208,20 +276,10 @@ function PromoForm({ promo, onClose, onSaved }) {
             className={inputCls}
           />
         </Field>
-        <Field
-          label="Khusus akhir bulan (jumlah hari terakhir)"
-          hint="Isi 1 = hanya hari terakhir bulan, 3 = tiga hari terakhir tiap bulan (mis. 29, 30, 31 untuk bulan 31 hari). Kosongkan kalau tidak khusus akhir bulan. Dihitung dari hari pembelian (WIB)."
-          className="sm:col-span-2"
-        >
-          <input
-            type="number"
-            min={1}
-            max={10}
-            value={f.month_end_days}
-            onChange={set("month_end_days")}
-            className={inputCls}
-          />
-        </Field>
+        <MonthCalendar
+          value={f.month_days}
+          onChange={(v) => setF((x) => ({ ...x, month_days: v }))}
+        />
         <fieldset className="sm:col-span-2">
           <legend className="mb-1 text-sm font-bold">Hari berlaku</legend>
           <div className="flex flex-wrap gap-2">
@@ -292,9 +350,9 @@ export default function Promos() {
   const { data, loading, error, reload } = useAsync(async () => {
     const rows = await call("admin_promos");
     try {
-      const { data: extra } = await supabase.from("promos").select("code, month_end_days");
-      const m = new Map((extra || []).map((x) => [x.code, x.month_end_days]));
-      return rows.map((p) => ({ ...p, month_end_days: m.get(p.code) ?? p.month_end_days ?? null }));
+      const { data: extra } = await supabase.from("promos").select("code, month_days, month_end_days");
+      const m = new Map((extra || []).map((x) => [x.code, x]));
+      return rows.map((p) => ({ ...p, month_days: m.get(p.code)?.month_days ?? null, month_end_days: m.get(p.code)?.month_end_days ?? null }));
     } catch {
       return rows; // kolom belum ada: tampilkan apa adanya
     }
@@ -374,8 +432,8 @@ export default function Promos() {
                       ? p.weekdays.map((d) => DAYS[d]).join(", ")
                       : "setiap hari"}
                     <br />
-                    {p.month_end_days
-                      ? `${p.month_end_days} hari terakhir bulan · `
+                    {monthDaysOf(p).length
+                      ? `${monthDaysText(monthDaysOf(p))} · `
                       : ""}
                     peluang buka {p.daily_chance}%
                     {p.valid_until
