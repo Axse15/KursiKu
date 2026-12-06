@@ -73,7 +73,7 @@ export default function RefundBox({ code }) {
       </p>
       {!open ? (
         <button type="button" onClick={() => setOpen(true)} className={`${btnGhost} mt-3`}>
-          Ajukan pembatalan
+          Batalkan pesanan
         </button>
       ) : (
         <form onSubmit={submit} className="mt-3 space-y-3">
@@ -82,7 +82,7 @@ export default function RefundBox({ code }) {
           {msg && <p role="alert" className="rounded-xl border-2 border-warn-line bg-warn-bg p-3 text-sm">{msg}</p>}
           <div className="flex flex-wrap gap-2">
             <button type="submit" disabled={busy || reason.trim().length < 3} className={btnPrimary}>{busy ? 'Mengirim…' : 'Kirim pengajuan'}</button>
-            <button type="button" onClick={() => setOpen(false)} className={btnGhost}>Batal</button>
+            <button type="button" onClick={() => setOpen(false)} className={btnGhost}>Tidak jadi</button>
           </div>
         </form>
       )}
