@@ -18,6 +18,7 @@ import {
   rupiah,
 } from "../lib/config";
 import {
+  VALID_SEAT,
   findBestSeats,
   isPremium,
   seatCode,
@@ -33,6 +34,7 @@ import {
   Sticker,
   btnGhost,
   btnPrimary,
+  fieldCls,
 } from "../components/ui";
 
 // Tamu boleh memilih kursi, tapi membayar butuh login. Dikasih tahu dari awal supaya tidak kaget di langkah berikutnya.
@@ -135,6 +137,7 @@ export default function Seats() {
 
   const [selected, setSelected] = useState([]);
   const [qty, setQty] = useState("2"); // teks, supaya kolomnya bisa dikosongkan dan diketik ulang
+  const [typed, setTyped] = useState("");
   const [notice, setNotice] = useState(
     params.get("conflict")
       ? "Kursi yang kamu pilih baru saja dipesan orang lain. Silakan pilih kursi lain."
@@ -241,6 +244,42 @@ export default function Seats() {
     setNotice("");
   }
 
+  // Pilih kursi dengan mengetik nomornya ("E5, E6" atau "e5 e6"). Hasilnya menggantikan pilihan sebelumnya.
+  function pickTyped(e) {
+    e.preventDefault();
+    const codes = [
+      ...new Set(
+        typed
+          .toUpperCase()
+          .split(/[\s,;]+/)
+          .filter(Boolean),
+      ),
+    ];
+    if (codes.length === 0) {
+      setNotice("Ketik nomor kursi dulu, misalnya E5, E6.");
+      return;
+    }
+    const bad = codes.filter((c) => !VALID_SEAT.test(c));
+    if (bad.length > 0) {
+      setNotice(
+        `Kursi ${bad.join(", ")} tidak ada. Pakai huruf baris A-${ROWS[ROWS.length - 1]} dan nomor 1-${COLS}, misalnya E5.`,
+      );
+      return;
+    }
+    const sold = codes.filter((c) => taken.has(c));
+    if (sold.length > 0) {
+      setNotice(`Kursi ${sortSeats(sold).join(", ")} sudah terjual.`);
+      return;
+    }
+    if (codes.length > MAX_SEATS) {
+      setNotice(`Maksimal ${MAX_SEATS} kursi per pesanan.`);
+      return;
+    }
+    setSelected(sortSeats(codes));
+    setTyped("");
+    setNotice("");
+  }
+
   const cols = Array.from({ length: COLS }, (_, i) => i + 1);
 
   return (
@@ -289,6 +328,29 @@ export default function Seats() {
               Pilihkan kursi terbaik
             </button>
           </div>
+
+          <form
+            onSubmit={pickTyped}
+            className="mt-3 flex flex-wrap items-end gap-3 nb-card p-3"
+            aria-label="Ketik nomor kursi"
+          >
+            <label className="min-w-[10rem] flex-1 text-sm text-ink-2">
+              Atau ketik nomor kursi
+              <input
+                value={typed}
+                onChange={(e) => setTyped(e.target.value)}
+                placeholder="Contoh: E5, E6"
+                autoComplete="off"
+                autoCapitalize="characters"
+                spellCheck={false}
+                maxLength={40}
+                className={`${fieldCls} mt-1`}
+              />
+            </label>
+            <button type="submit" className={`${btnGhost} px-4`}>
+              Pilih kursi
+            </button>
+          </form>
 
           <div
             className="mt-8 sm:nb-card sm:p-6"
