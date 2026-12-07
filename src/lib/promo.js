@@ -1,5 +1,5 @@
 // Aturan promo. Semua fungsi murni (tanpa jaringan) supaya mudah diuji.
-// Ini simulasi: potongan dihitung di aplikasi, tidak ada uang sungguhan.
+// Potongan dihitung di aplikasi.
 
 const DAYS_ID = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu']
 const DOW = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 }

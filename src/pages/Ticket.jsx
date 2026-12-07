@@ -180,7 +180,7 @@ export default function Ticket() {
             <QRCodeSVG value={code} size={136} />
           </div>
           <p className="mt-3 text-center text-xs text-ink-2">
-            QR berisi kode booking (dummy)
+            QR berisi kode booking
           </p>
         </div>
       </div>

@@ -138,7 +138,7 @@ const FORMATS = [
   ['Sphere X', /sphere\s*x\b/i],
 ]
 
-// Situs resmi tiap jaringan. Tiket sungguhan hanya bisa dibeli di sana; KursiKu hanya simulasi.
+// Situs resmi tiap jaringan. Tiket resmi hanya bisa dibeli di sana.
 export const BRAND_SITES = {
   XXI: 'https://21cineplex.com',
   CGV: 'https://www.cgv.id',

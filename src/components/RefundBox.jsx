@@ -31,7 +31,7 @@ export function RefundStatus({ status, note }) {
 }
 
 // Pembatalan tiket oleh pembeli: boleh sampai 2 jam sebelum tayang dan sebelum tiket dipindai. Admin yang menyetujui.
-// Pembayaran di KursiKu hanya simulasi, jadi yang "kembali" adalah kursi (dibebaskan) dan poin, bukan uang sungguhan.
+// Yang "kembali" saat pembatalan adalah kursi (dibebaskan) dan poin yang dipakai.
 // Kalau supabase-v18-refund.sql belum dijalankan, bagian ini diam dan tidak tampil.
 export default function RefundBox({ code }) {
   const { data, error, reload } = useAsync(async () => {

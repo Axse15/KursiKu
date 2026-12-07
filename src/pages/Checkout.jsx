@@ -211,7 +211,7 @@ export default function Checkout() {
     setPaying(true)
     setFormError('')
 
-    await new Promise((r) => setTimeout(r, 1200)) // simulasi proses pembayaran
+    await new Promise((r) => setTimeout(r, 1200)) // jeda singkat saat pembayaran diproses
 
     const code = makeCode()
     const rows = seats.map((seat_code, i) => ({

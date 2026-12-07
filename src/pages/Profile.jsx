@@ -471,7 +471,7 @@ export default function Profile() {
           <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             <Stat label="Pesanan" value={stats.orderCount} />
             <Stat
-              label="Total belanja (simulasi, setelah diskon, promo & poin)"
+              label="Total belanja (setelah diskon, promo & poin)"
               value={rupiah(stats.spent)}
             />
             <Stat

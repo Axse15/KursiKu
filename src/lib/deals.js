@@ -2,7 +2,7 @@
 // 10-30%. Filmnya berganti tiap hari. Semua fungsi murni dan deterministik: film dan tanggal yang sama
 // selalu memberi hasil yang sama, jadi tidak perlu tabel atau tugas terjadwal di database.
 //
-// Ini SIMULASI: potongan dihitung di aplikasi. Besarnya dicatat di kolom bookings.deal_percent saat membeli,
+// Potongan dihitung di aplikasi. Besarnya dicatat di kolom bookings.deal_percent saat membeli,
 // sehingga total tiket lama tidak ikut berubah kalau aturan di file ini diubah kelak.
 
 export const DEAL_RATE = 0.2 // peluang sebuah film dapat diskon pada hari tertentu

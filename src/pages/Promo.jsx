@@ -93,9 +93,9 @@ export default function Promo() {
     <div className="space-y-10 sm:space-y-12">
       <PageHead
         id="promo-halaman-judul"
-        title="Harga & promo"
+        title="Promo"
         tone="pink"
-        sub="Semua harga dan promo di sini hanya simulasi. Tidak ada uang sungguhan yang diproses."
+        sub="Promo yang bisa dipakai hari ini dan diskon film dalam 3 hari ke depan."
       />
 
       <section aria-labelledby="promo-judul">

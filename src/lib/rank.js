@@ -1,6 +1,6 @@
 // Peringkat film untuk banner beranda. Murni (tanpa jaringan) supaya mudah diuji.
 //
-// Catatan jujur: "paling banyak ditonton" BUKAN jumlah tiket KursiKu (itu simulasi, datanya terlalu sedikit).
+// Catatan jujur: "paling banyak ditonton" BUKAN jumlah tiket KursiKu (datanya masih terlalu sedikit).
 //   - Kalau ada kolom watchers (diisi skrip impor dari API Trakt): jumlah pengguna Trakt di seluruh dunia yang menonton film itu minggu ini.
 //   - Kalau tidak ada: skor popularitas TMDB (gabungan penayangan halaman, favorit, dan daftar tonton pengguna TMDB).
 

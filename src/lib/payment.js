@@ -12,7 +12,7 @@ export const METHODS = [
   { id: 'ewallet', label: 'E-wallet', auto: true },
 ]
 
-// Bank yang bisa dipilih untuk transfer lewat mobile banking. Hanya nama (tanpa logo): ini simulasi, bukan kerja sama dengan bank mana pun.
+// Bank yang bisa dipilih untuk transfer lewat mobile banking. Hanya nama (tanpa logo), bukan kerja sama dengan bank mana pun.
 export const BANKS = [
   { id: 'bca', name: 'BCA' },
   { id: 'mandiri', name: 'Mandiri' },
@@ -59,8 +59,8 @@ export const makeVa = () => {
 
 export const fmtVa = (va) => va.replace(/(\d{4})(?=\d)/g, '$1 ')
 
-// Isi QR: teks biasa yang jelas menyebut simulasi.
-export const qrPayload = ({ ref, amount }) => `KURSIKU-SIMULASI|${ref}|IDR${amount}|BUKAN-PEMBAYARAN-ASLI`
+// Isi QR: teks biasa berisi kode pembayaran dan nominal.
+export const qrPayload = ({ ref, amount }) => `KURSIKU|${ref}|IDR${amount}`
 
 // paidAt = kapan pembayaran QR "terdeteksi" (dipakai PaymentPanel untuk metode QRIS/e-wallet)
 export function newPayment(total) {
