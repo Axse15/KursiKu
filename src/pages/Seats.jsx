@@ -27,6 +27,7 @@ import {
 } from "../lib/seats";
 import { dealPercent, dealPrice } from "../lib/deals";
 import { useAuth } from "../lib/auth";
+import { kelasBioskop, kelasKursi } from "../lib/kursi";
 import {
   Empty,
   ErrorBox,
@@ -49,9 +50,9 @@ function LoginNote() {
   );
 }
 
-function Seat({ code, status, onToggle }) {
+function Seat({ code, status, onToggle, cinema }) {
   const premium = isPremium(code);
-  const label = `Kursi ${code}, ${premium ? "Premium" : "Reguler"}, ${
+  const label = `Kursi ${code}, ${kelasKursi(cinema, code).name}, ${
     status === "taken"
       ? "sudah terjual"
       : status === "selected"
@@ -81,20 +82,22 @@ function Seat({ code, status, onToggle }) {
   );
 }
 
-function Legend() {
+function Legend({ cinema }) {
+  const kelas = kelasBioskop(cinema);
   const item = "flex items-center gap-2 text-xs text-muted";
   const box =
     "flex h-5 w-5 items-center justify-center rounded-sm border-2 text-[10px]";
   return (
     <ul className="mt-6 flex flex-wrap justify-center gap-x-4 gap-y-2">
       <li className={item}>
-        <span className={`${box} border-field bg-panel`}>1</span>Reguler
+        <span className={`${box} border-field bg-panel`}>1</span>
+        {kelas.reguler.name}
       </li>
       <li className={item}>
         <span className={`${box} rounded-t-lg border-accent-ink bg-panel`}>
           1
         </span>
-        Premium
+        {kelas.premium.name}
       </li>
       <li className={item}>
         <span
@@ -384,7 +387,7 @@ export default function Seats() {
                           : "free";
                       return (
                         <Fragment key={code}>
-                          <Seat code={code} status={status} onToggle={toggle} />
+                          <Seat code={code} status={status} onToggle={toggle} cinema={showtime.cinemas} />
                           {AISLE_AFTER.includes(col) && (
                             <span
                               className="w-2 min-[400px]:w-3 sm:w-5"
@@ -398,13 +401,25 @@ export default function Seats() {
                 ))}
               </div>
             </div>
-            <Legend />
+            <Legend cinema={showtime.cinemas} />
             <p className="tnum mt-2 text-center text-xs text-faint">
-              Reguler {pct > 0 && <s>{rupiah(showtime.price_regular)}</s>}{" "}
-              {rupiah(dealPrice(showtime.price_regular, pct))} · Premium (baris
-              F-H) {pct > 0 && <s>{rupiah(showtime.price_premium)}</s>}{" "}
+              {kelasBioskop(showtime.cinemas).reguler.name}{" "}
+              {pct > 0 && <s>{rupiah(showtime.price_regular)}</s>}{" "}
+              {rupiah(dealPrice(showtime.price_regular, pct))} ·{" "}
+              {kelasBioskop(showtime.cinemas).premium.name} (baris F-H){" "}
+              {pct > 0 && <s>{rupiah(showtime.price_premium)}</s>}{" "}
               {rupiah(dealPrice(showtime.price_premium, pct))}
             </p>
+            <ul className="mx-auto mt-2 max-w-md space-y-0.5 text-center text-xs text-muted">
+              <li>
+                <b className="text-ink-2">{kelasBioskop(showtime.cinemas).reguler.name}</b>:{" "}
+                {kelasBioskop(showtime.cinemas).reguler.desc}
+              </li>
+              <li>
+                <b className="text-ink-2">{kelasBioskop(showtime.cinemas).premium.name}</b>:{" "}
+                {kelasBioskop(showtime.cinemas).premium.desc}
+              </li>
+            </ul>
           </div>
 
           {notice && (

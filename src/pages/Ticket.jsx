@@ -5,6 +5,7 @@ import { supabase, unwrap } from "../lib/supabase";
 import { useAsync } from "../lib/useAsync";
 import { cinemaLabel, fmtDate, fmtTime, rupiah } from "../lib/config";
 import { sortSeats } from "../lib/seats";
+import { kelompokKelas } from "../lib/kursi";
 import { orderTotals } from "../lib/order";
 import { usePromoMap } from "../lib/usePromos";
 import { Empty, ErrorBox, Skeleton, btnGhost } from "../components/ui";
@@ -139,6 +140,14 @@ export default function Ticket() {
               <dd className="text-2xl font-extrabold leading-tight text-accent-ink">
                 {seats.join(", ")}
               </dd>
+              {kelompokKelas(showtime.cinemas, seats).map((g) => (
+                <dd key={g.name} className="mt-1 text-xs text-muted">
+                  <b className="text-ink-2">{g.name}</b>
+                  {" · "}
+                  {g.seats.join(", ")}
+                  <span className="block">{g.desc}</span>
+                </dd>
+              ))}
             </div>
             <div>
               <dt className="text-xs text-muted">Atas nama</dt>

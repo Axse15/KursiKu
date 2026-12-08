@@ -5,7 +5,8 @@ import { useAsync } from '../lib/useAsync'
 import { MAX_SEATS, cinemaLabel, fmtDate, fmtTime, rupiah } from '../lib/config'
 import { firstName, rememberReturn, useAuth } from '../lib/auth'
 import { useProfile } from '../lib/profile'
-import { VALID_SEAT, isPremium, seatPrice, sortSeats } from '../lib/seats'
+import { VALID_SEAT, seatPrice, sortSeats } from '../lib/seats'
+import { kelasKursi } from '../lib/kursi'
 import { makeCode, saveCode } from '../lib/booking'
 import { applyPromo, normalizeCode } from '../lib/promo'
 import { dealPercent } from '../lib/deals'
@@ -283,7 +284,7 @@ export default function Checkout() {
         <ul className="divide-y divide-line text-sm">
           {seats.map((c) => (
             <li key={c} className="flex justify-between py-2">
-              <span>Kursi {c} ({isPremium(c) ? 'Premium' : 'Reguler'})</span>
+              <span>Kursi {c} ({kelasKursi(showtime.cinemas, c).name})</span>
               <span className="tnum">{rupiah(seatPrice(c, showtime))}</span>
             </li>
           ))}

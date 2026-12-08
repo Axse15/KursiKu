@@ -7,6 +7,7 @@ import { useAuth } from "../lib/auth";
 import { supabase, unwrap } from "../lib/supabase";
 import { makeCode } from "../lib/booking";
 import { isPremium, seatCode, seatPrice, sortSeats } from "../lib/seats";
+import { kelasBioskop, kelasKursi } from "../lib/kursi";
 import { Empty, ErrorBox, Field, Flash, Page, Skeleton, btnGhost, btnPrimary, cardFlat, inputCls } from "./kit";
 
 // Penjualan di loket: kasir menjual kursi lewat panel admin ini. Kursinya disimpan di tabel pesanan YANG SAMA
@@ -33,7 +34,7 @@ const SECTIONS = (() => {
   return bounds.slice(0, -1).map((start, i) => Array.from({ length: bounds[i + 1] - start }, (_, k) => start + k + 1));
 })();
 
-function SeatBtn({ code, state, onToggle }) {
+function SeatBtn({ code, state, onToggle, cinema }) {
   const premium = isPremium(code);
   const shape = premium ? "rounded-t-xl rounded-b-md" : "rounded-lg";
   const styles = {
@@ -46,7 +47,7 @@ function SeatBtn({ code, state, onToggle }) {
   return (
     <button
       type="button"
-      aria-label={`Kursi ${code}, ${premium ? "Premium" : "Reguler"}, ${text}`}
+      aria-label={`Kursi ${code}, ${kelasKursi(cinema, code).name}, ${text}`}
       aria-pressed={state === "selected"}
       disabled={state === "online" || state === "loket"}
       onClick={() => onToggle(code)}
@@ -70,7 +71,8 @@ function Pill({ active, onClick, children }) {
   );
 }
 
-function Legend() {
+function Legend({ cinema }) {
+  const kelas = kelasBioskop(cinema);
   const dot = "inline-flex h-5 w-5 items-center justify-center rounded-md border-2 text-[10px]";
   return (
     <ul className="mt-5 flex flex-wrap justify-center gap-x-5 gap-y-2 text-xs text-ink-2">
@@ -78,7 +80,7 @@ function Legend() {
       <li className="flex items-center gap-1.5"><span className={`${dot} border-edge bg-accent text-on-accent`}>✓</span>Dipilih</li>
       <li className="flex items-center gap-1.5"><span className={`${dot} border-line bg-raised text-faint`}>✕</span>Terjual online</li>
       <li className="flex items-center gap-1.5"><span className={`${dot} border-edge bg-tile-yellow font-bold`}>L</span>Terjual di loket</li>
-      <li className="flex items-center gap-1.5"><span className={`${dot} rounded-t-lg border-field bg-panel`}>1</span>Premium (baris F-H)</li>
+      <li className="flex items-center gap-1.5"><span className={`${dot} rounded-t-lg border-field bg-panel`}>1</span>{kelas.premium.name} (baris F-H)</li>
     </ul>
   );
 }
@@ -320,7 +322,7 @@ export default function Loket() {
                             {cols.map((c) => {
                               const code = seatCode(row, c);
                               const st = taken.get(code) || (selected.includes(code) ? "selected" : "free");
-                              return <SeatBtn key={code} code={code} state={st} onToggle={toggle} />;
+                              return <SeatBtn key={code} code={code} state={st} onToggle={toggle} cinema={{ name: picked?.cinema_name }} />;
                             })}
                           </div>
                         ))}
@@ -329,7 +331,7 @@ export default function Loket() {
                     ))}
                   </div>
                 </div>
-                <Legend />
+                <Legend cinema={{ name: picked?.cinema_name }} />
                 <p className="mt-3 text-center text-xs text-muted">Denah diperbarui otomatis tiap 8 detik.</p>
               </div>
 
@@ -337,7 +339,7 @@ export default function Loket() {
                 <div>
                   <p className="text-xs font-bold text-muted">Harga per kursi</p>
                   <p className="tnum text-sm">
-                    Reguler <b>{rupiah(showtime.price_regular)}</b> · Premium <b>{rupiah(showtime.price_premium)}</b>
+                    {kelasBioskop({ name: picked?.cinema_name }).reguler.name} <b>{rupiah(showtime.price_regular)}</b> · {kelasBioskop({ name: picked?.cinema_name }).premium.name} <b>{rupiah(showtime.price_premium)}</b>
                   </p>
                 </div>
                 <div>
