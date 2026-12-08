@@ -76,6 +76,23 @@ export default function Movie() {
 
   // Bioskop sungguhan yang dipilih: pakai jadwal film ini di cabang KursiKu terdekat. Sebagian film saja yang "tayang" di tiap
   // bioskop (aturan yang sama dengan halaman detail bioskop, supaya keduanya selalu cocok).
+  // cabang KursiKu terdekat dari satu titik: jadwalnya dipakai untuk bioskop sungguhan di titik itu
+  const branchFor = (pt) => {
+    let best = null
+    for (const c of cinemas) {
+      const p = cinemaCoords(c)
+      if (!p) continue
+      const d = haversineKm(pt.lat, pt.lon, p.lat, p.lon)
+      if (!best || d < best.d) best = { c, d }
+    }
+    return best?.c || cinemas[0] || null
+  }
+  // Bioskop sungguhan hanya ditampilkan kalau film ini memang tayang di sana (aturan sama dengan halaman detail bioskop)
+  // dan cabang KursiKu penggantinya punya jadwal film ini. Kalau tidak, bioskopnya disembunyikan dari daftar.
+  const airsAt = (b) => {
+    const base = branchFor(b)
+    return hash100(`${realKey(b.id)}:${movie.id}`) < SHARE_REAL && !!base && showtimes.some((s) => s.cinema_id === base.id)
+  }
   let realInfo = null
   if (realPick && !selected) {
     let best = null
@@ -196,6 +213,7 @@ export default function Movie() {
                       setDay(null)
                     }}
                     pickedId={realPick?.id}
+                    canShow={airsAt}
                   />
                 )}
                 {realInfo && (

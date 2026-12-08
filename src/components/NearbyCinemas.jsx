@@ -49,7 +49,7 @@ function Waiting() {
   )
 }
 
-function RealList({ lat, lon, onPickReal, pickedId }) {
+function RealList({ lat, lon, onPickReal, pickedId, canShow }) {
   const [state, retry] = useRealCinemas(lat, lon)
 
   if (state.status === 'loading') return <Waiting />
@@ -72,7 +72,17 @@ function RealList({ lat, lon, onPickReal, pickedId }) {
     )
   }
 
-  const items = state.items.slice(0, SHOW)
+  // canShow (opsional): sembunyikan bioskop yang tidak menayangkan film yang sedang dibuka
+  const all = canShow ? state.items.filter(canShow) : state.items
+  if (all.length === 0) {
+    return (
+      <p className="text-muted">
+        Film ini belum tayang di bioskop terdekat (dalam {state.radius} km).{' '}
+        <Link to="/bioskop" className="text-accent-ink underline">Cari di kota lain</Link>
+      </p>
+    )
+  }
+  const items = all.slice(0, SHOW)
   return (
     <div>
       <p className="font-medium">
@@ -114,9 +124,9 @@ function RealList({ lat, lon, onPickReal, pickedId }) {
           </li>
         ))}
       </ol>
-      {state.items.length > SHOW && (
+      {all.length > SHOW && (
         <Link to="/bioskop" className="inline-flex min-h-11 items-center text-accent-ink underline">
-          Lihat semua {state.items.length} bioskop
+          Lihat semua {all.length} bioskop
         </Link>
       )}
     </div>
@@ -124,7 +134,7 @@ function RealList({ lat, lon, onPickReal, pickedId }) {
 }
 
 // geo = hasil useUserLocation; nearest = { cinema, km } cabang KursiKu terdekat (untuk pesan tiket)
-export default function NearbyCinemas({ geo, nearest, onPick, onPickReal, pickedId }) {
+export default function NearbyCinemas({ geo, nearest, onPick, onPickReal, pickedId, canShow }) {
   const box = 'mb-4 nb-card p-4 text-sm'
   const note = 'rounded-xl bg-raised px-3 py-2.5 text-sm leading-relaxed' // keadaan sebelum lokasi diketahui: cukup satu catatan kecil
   const link = 'inline py-1 font-bold text-accent-ink underline'
@@ -161,7 +171,7 @@ export default function NearbyCinemas({ geo, nearest, onPick, onPickReal, picked
 
   return (
     <div className={`${box} space-y-3`}>
-      <RealList lat={lat} lon={lon} onPickReal={onPickReal} pickedId={pickedId} />
+      <RealList lat={lat} lon={lon} onPickReal={onPickReal} pickedId={pickedId} canShow={canShow} />
 
       <div className="border-t border-line pt-3">
         <p className="text-muted">
