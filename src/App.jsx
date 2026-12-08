@@ -24,6 +24,7 @@ import Promo from "./pages/Promo";
 import NowShowing from "./pages/NowShowing";
 import ComingSoon from "./pages/ComingSoon";
 import Cinemas from "./pages/Cinemas";
+import CinemaDetail from "./pages/CinemaDetail";
 import SearchPage from "./pages/SearchPage";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
@@ -375,6 +376,7 @@ export default function App() {
                 <Route path="/lupa-sandi" element={<LupaSandi />} />
                 <Route path="/atur-sandi" element={<AturSandi />} />
                 <Route path="/bioskop" element={<Cinemas />} />
+                <Route path="/bioskop/:id" element={<CinemaDetail />} />
                 <Route path="/sedang-tayang" element={<NowShowing />} />
                 <Route path="/segera-hadir" element={<ComingSoon />} />
                 <Route path="/cari" element={<SearchPage />} />

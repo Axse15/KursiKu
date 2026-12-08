@@ -162,9 +162,9 @@ export default function Cinemas() {
     // di layar lebar peta menempel di samping daftar; di HP peta ada di atas, jadi geser ke sana
     if (!window.matchMedia('(min-width: 1024px)').matches) mapRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
   }
+  // klik cabang KursiKu -> halaman detail cabang: alamat, jarak, dan film yang tayang hanya di cabang itu
   function choose(c) {
-    select(c.id)
-    navigate('/sedang-tayang')
+    navigate(`/bioskop/${c.id}`)
   }
 
   const pill = (label, active, onClick, extra = null) => (
@@ -375,7 +375,7 @@ function KursikuCard({ it, n, selected, focus, nearest, onChoose, onMap }) {
         </p>
         <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1">
           <button type="button" onClick={() => onChoose(c)} className={btnPrimary}>
-            {selected ? 'Lihat film di sini' : 'Pilih & lihat film'}
+            Lihat film & jadwal
           </button>
           {pos && (
             <>

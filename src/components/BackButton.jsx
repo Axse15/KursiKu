@@ -6,6 +6,7 @@ const TOP = ['/', '/bioskop', '/sedang-tayang', '/segera-hadir', '/terlaris', '/
 // Halaman tujuan kalau tidak ada riwayat di dalam aplikasi (mis. halaman dibuka langsung dari tautan atau setelah login).
 function parentOf(pathname) {
   if (pathname.startsWith('/tiket')) return '/riwayat'
+  if (pathname.startsWith('/bioskop/')) return '/bioskop'
   return '/'
 }
 
