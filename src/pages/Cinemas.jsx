@@ -6,7 +6,7 @@ import { rupiah } from '../lib/config'
 import { supabase, unwrap } from '../lib/supabase'
 import { useAsync } from '../lib/useAsync'
 import { cinemaCoords, useUserLocation } from '../lib/geo'
-import { BRAND_SITES, CITIES, directionsUrl, fmtKm, haversineKm } from '../lib/nearby'
+import { BRAND_SITES, CITIES, directionsUrl, fmtKm, haversineKm, realKey, saveRealCinema } from '../lib/nearby'
 import { useRealCinemas } from '../lib/useRealCinemas'
 import PageHead from '../components/PageHead'
 import CinemaTags from '../components/CinemaTags'
@@ -166,6 +166,12 @@ export default function Cinemas() {
   function choose(c) {
     navigate(`/bioskop/${c.id}`)
   }
+  // klik bioskop sungguhan -> halaman detail yang sama: film dan jadwal di bioskop itu
+  function chooseReal(it) {
+    saveRealCinema(it)
+    const { km, ...cinema } = it
+    navigate(`/bioskop/lokasi/${realKey(it.id)}`, { state: { cinema } })
+  }
 
   const pill = (label, active, onClick, extra = null) => (
     <button
@@ -189,7 +195,7 @@ export default function Cinemas() {
         id="bioskop-judul"
         title="Bioskop"
         tone="green"
-        sub="Pilih kota atau pakai lokasimu, lalu cari nama bioskop atau mal. Cabang KursiKu yang bisa dipesan dan bioskop sungguhan (XXI, CGV, dan lainnya) tampil dalam satu daftar."
+        sub="Pilih kota atau pakai lokasimu, lalu cari nama bioskop atau mal. Cabang KursiKu dan bioskop lain (XXI, CGV, dan lainnya) tampil dalam satu daftar. Pilih salah satu untuk melihat film dan jadwalnya."
       >
         <div className="mt-5 grid gap-3 sm:grid-cols-[auto_minmax(0,16rem)_minmax(0,1fr)] sm:items-end">
           <button type="button" onClick={useMyLocation} aria-pressed={geoOn} disabled={geo.status === 'locating'} className={btnPrimary}>
@@ -248,16 +254,16 @@ export default function Cinemas() {
             Peta bioskop
           </h2>
           <Suspense fallback={<Skeleton className="h-72 lg:h-[34rem]" />}>
-            <CinemaMap markers={markers} focusId={focusId} label="Peta cabang KursiKu dan bioskop sungguhan" className="max-sm:!h-52 lg:!h-[34rem]" />
+            <CinemaMap markers={markers} focusId={focusId} label="Peta bioskop" className="max-sm:!h-52 lg:!h-[34rem]" />
           </Suspense>
           <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink-2">
             <span className="inline-flex items-center gap-1.5">
               <span aria-hidden="true" className="inline-block h-3.5 w-3.5 rounded-full border-2 border-edge bg-accent" />
-              Cabang KursiKu (bisa dipesan)
+              Cabang KursiKu
             </span>
             <span className="inline-flex items-center gap-1.5">
               <span aria-hidden="true" className="inline-block h-3.5 w-3.5 rounded-full border-2 border-edge bg-tile-yellow" />
-              Bioskop sungguhan (info saja)
+              Bioskop lain
             </span>
           </p>
         </section>
@@ -303,7 +309,7 @@ export default function Cinemas() {
               it.kind === 'kursiku' ? (
                 <KursikuCard key={it.key} it={it} n={filmsToday ? filmsToday[it.cinema.id] || 0 : null} selected={selected?.id === it.cinema.id} focus={focusId === it.key} nearest={it.key === kursiku[0]?.key && it.km != null && !!geoOn} onChoose={choose} onMap={showOnMap} />
               ) : (
-                <RealCard key={it.key} it={it} focus={focusId === it.key} onMap={showOnMap} />
+                <RealCard key={it.key} it={it} focus={focusId === it.key} onChoose={chooseReal} onMap={showOnMap} />
               )
             )}
           </ul>
@@ -393,7 +399,7 @@ function KursikuCard({ it, n, selected, focus, nearest, onChoose, onMap }) {
   )
 }
 
-function RealCard({ it, focus, onMap }) {
+function RealCard({ it, focus, onChoose, onMap }) {
   const site = it.website || BRAND_SITES[it.realBrand]
   return (
     <li className={`nb-card flex overflow-hidden ${focus ? 'ring-4 ring-accent' : ''}`}>
@@ -413,7 +419,10 @@ function RealCard({ it, focus, onMap }) {
         </div>
         {it.address && <p className="mt-2 text-sm text-muted">{it.address}</p>}
         {it.hours && <p className="mt-1 text-xs text-muted">Jam buka (data peta): {it.hours}</p>}
-        <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-0 text-sm font-bold">
+        <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm font-bold">
+          <button type="button" onClick={() => onChoose(it)} className={btnPrimary}>
+            Lihat film & jadwal
+          </button>
           <button type="button" onClick={() => onMap(it.key)} className="inline-flex min-h-11 items-center text-accent-ink underline">
             Lihat di peta
           </button>

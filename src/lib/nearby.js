@@ -149,9 +149,14 @@ const hayOf = (tags) =>
     .filter(Boolean)
     .join(' ')
 
+// Penamaan lama Cinema 21 memakai pola "<nama tempat> 21" (mis. "Setiabudi 21"), tanpa kata XXI atau Cinema.
+// Hanya dicek pada nama, dan hanya karena data ini sudah disaring sebagai bioskop.
+const LEGACY_21 = /\s21$/
+
 export function detectBrand(tags = {}) {
   const hit = BRANDS.find(([, re]) => re.test(hayOf(tags)))
-  return hit ? hit[0] : null
+  if (hit) return hit[0]
+  return LEGACY_21.test(String(tags.name || '').trim()) ? 'XXI' : null
 }
 
 // Daftar format yang terdeteksi, tanpa duplikat. Tag OSM eksplisit (mis. imax=yes) juga dihitung.
@@ -208,6 +213,30 @@ export function parseOverpass(json, lat, lon) {
     })
   }
   return out.sort((a, b) => a.km - b.km)
+}
+
+// Bioskop yang dibuka dari daftar disimpan di sessionStorage supaya halaman detailnya tetap jalan saat dimuat ulang.
+export const realKey = (id) => String(id).replace(/\//g, '-')
+export function saveRealCinema(it) {
+  try {
+    const { km, ...rest } = it
+    sessionStorage.setItem(`kursiku_real_${realKey(it.id)}`, JSON.stringify(rest))
+  } catch {
+    /* penyimpanan penuh/diblokir: detail tetap bisa dibuka lewat state navigasi */
+  }
+}
+export function loadRealCinema(key) {
+  try {
+    return JSON.parse(sessionStorage.getItem(`kursiku_real_${key}`) || 'null')
+  } catch {
+    return null
+  }
+}
+// Hash tetap (FNV-1a) 0-99: dipakai memilih sebagian film secara konsisten untuk satu bioskop.
+export function hash100(str) {
+  let h = 2166136261
+  for (let i = 0; i < str.length; i++) h = Math.imul(h ^ str.charCodeAt(i), 16777619)
+  return (h >>> 0) % 100
 }
 
 export const fmtKm = (km) => (km < 1 ? `${Math.round(km * 10) * 100} m` : `${km.toFixed(1).replace('.', ',')} km`)

@@ -1,51 +1,82 @@
 import { Suspense, lazy, useMemo, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useLocation, useParams } from 'react-router-dom'
 import { supabase, unwrap } from '../lib/supabase'
 import { useAsync } from '../lib/useAsync'
 import { useCinema } from '../lib/cinema'
 import { cinemaCoords, useUserLocation } from '../lib/geo'
-import { directionsUrl, fmtKm, haversineKm } from '../lib/nearby'
+import { BRAND_SITES, directionsUrl, fmtKm, hash100, haversineKm, loadRealCinema } from '../lib/nearby'
 import { dayKey, fmtDayChip, fmtTime, rupiah } from '../lib/config'
 import { dealPercent, dealPrice } from '../lib/deals'
 import { ageOf } from '../lib/age'
 import AgeBadge from '../components/AgeBadge'
+import CinemaTags from '../components/CinemaTags'
 import { Chip, Empty, ErrorBox, Poster, SectionTitle, Skeleton } from '../components/ui'
 
 // peta (Leaflet) dimuat hanya saat halaman ini dibuka
 const CinemaMap = lazy(() => import('../components/CinemaMap'))
 
-// Detail satu cabang KursiKu: alamat, jarak, lalu film yang sedang tayang HANYA di cabang ini, per tanggal.
-// Dibuka dari kartu cabang di halaman "Bioskop" (/bioskop/:id).
-export default function CinemaDetail() {
-  const { id } = useParams()
+// Sebagian film saja per bioskop sungguhan (sekitar 30%), dipilih tetap lewat hash supaya tiap bioskop punya daftar sendiri dan tidak berubah tiap dibuka.
+const SHARE = 30
+
+// Detail satu bioskop: alamat, jarak, lalu film yang tayang HANYA di bioskop ini, per tanggal.
+// Cabang KursiKu dibuka di /bioskop/:id. Bioskop sungguhan (XXI, CGV, ...) dibuka di /bioskop/lokasi/:key dan memakai
+// jadwal serta harga cabang KursiKu terdekat sebagai dasar pemesanan.
+export default function CinemaDetail({ real = false }) {
+  const { id, key } = useParams()
+  const loc = useLocation()
   const { cinemas, loading: cinemaLoading, error: cinemaError, reload: reloadCinemas } = useCinema()
-  const cinema = cinemas.find((c) => String(c.id) === String(id)) || null
+  const stub = useMemo(() => (real ? loc.state?.cinema || loadRealCinema(key) : null), [real, key, loc.state])
+  // cabang KursiKu yang jadwalnya dipakai: dirinya sendiri, atau yang terdekat dari bioskop sungguhan
+  const base = useMemo(() => {
+    if (!real) return cinemas.find((c) => String(c.id) === String(id)) || null
+    if (!stub) return null
+    let best = null
+    for (const c of cinemas) {
+      const p = cinemaCoords(c)
+      if (!p) continue
+      const d = haversineKm(stub.lat, stub.lon, p.lat, p.lon)
+      if (!best || d < best.d) best = { c, d }
+    }
+    return best?.c || cinemas[0] || null
+  }, [real, id, stub, cinemas])
+  const cinema = useMemo(
+    () => (real ? (stub && base ? { ...base, id: key, name: stub.name, address: stub.address, city: '', formats: stub.formats || [] } : null) : base),
+    [real, stub, base, key]
+  )
   const geo = useUserLocation({ auto: true })
   const [day, setDay] = useState(null)
 
   // semua jadwal mendatang di cabang ini (beserta data filmnya), dikelompokkan di browser
+  const baseId = base?.id ?? null
   const { data, loading, error, reload } = useAsync(
     async () =>
-      unwrap(
-        await supabase
-          .from('showtimes')
-          .select('*, movies(*)')
-          .eq('cinema_id', id)
-          .gte('starts_at', new Date().toISOString())
-          .order('starts_at')
-          .limit(1000)
-      ),
-    [id]
+      baseId == null
+        ? []
+        : unwrap(
+            await supabase
+              .from('showtimes')
+              .select('*, movies(*)')
+              .eq('cinema_id', baseId)
+              .gte('starts_at', new Date().toISOString())
+              .order('starts_at')
+              .limit(1000)
+          ),
+    [baseId]
   )
 
-  const pos = cinema ? cinemaCoords(cinema) : null
+  const pos = real ? (stub ? { lat: stub.lat, lon: stub.lon } : null) : cinema ? cinemaCoords(cinema) : null
   const markers = useMemo(
-    () => (cinema && pos ? [{ id: `k-${cinema.id}`, lat: pos.lat, lon: pos.lon, title: cinema.name, sub: cinema.address, kind: 'kursiku', href: directionsUrl(pos) }] : []),
+    () => (cinema && pos ? [{ id: `k-${cinema.id}`, lat: pos.lat, lon: pos.lon, title: cinema.name, sub: cinema.address, kind: real ? 'real' : 'kursiku', href: directionsUrl(pos) }] : []),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [cinema?.id, pos?.lat, pos?.lon]
   )
 
-  const showtimes = useMemo(() => (data || []).filter((s) => s.movies), [data])
+  const showtimes = useMemo(() => {
+    const all = (data || []).filter((s) => s.movies)
+    if (!real) return all
+    const part = all.filter((s) => hash100(`${key}:${s.movie_id}`) < SHARE)
+    return part.length ? part : all
+  }, [data, real, key])
   const firstOfDay = useMemo(() => {
     const m = {}
     for (const s of showtimes) m[dayKey(s.starts_at)] ||= s.starts_at
@@ -66,6 +97,16 @@ export default function CinemaDetail() {
   }, [showtimes, activeDay])
 
   if (cinemaError) return <ErrorBox message={cinemaError} onRetry={reloadCinemas} />
+  if (real && !stub) {
+    return (
+      <Empty title="Bioskop tidak ditemukan">
+        Buka bioskop ini dari daftar supaya datanya termuat.{' '}
+        <Link to="/bioskop" className="font-semibold text-accent-ink underline">
+          Kembali ke daftar bioskop
+        </Link>
+      </Empty>
+    )
+  }
   if (cinemaLoading && !cinema) {
     return (
       <div className="space-y-4">
@@ -84,7 +125,8 @@ export default function CinemaDetail() {
     )
   }
 
-  const studios = Array.isArray(cinema.formats) && cinema.formats.length ? cinema.formats : ['Reguler', 'Premium']
+  const studios = real ? ['Reguler', 'Premium'] : Array.isArray(cinema.formats) && cinema.formats.length ? cinema.formats : ['Reguler', 'Premium']
+  const site = real ? stub.website || BRAND_SITES[stub.brand] : null
   const km = geo.status === 'ok' && pos ? haversineKm(geo.lat, geo.lon, pos.lat, pos.lon) : null
 
   return (
@@ -99,7 +141,7 @@ export default function CinemaDetail() {
               <h1 id="bioskop-nama" className="text-2xl font-extrabold leading-tight tracking-tight sm:text-4xl">
                 {cinema.name}
               </h1>
-              <p className="mt-1 text-sm font-bold text-ink-2">{cinema.city}</p>
+              {real ? <CinemaTags brand={stub.brand} formats={stub.formats || []} className="mt-2" /> : <p className="mt-1 text-sm font-bold text-ink-2">{cinema.city}</p>}
             </div>
             <Chip tone="pink">Bisa dipesan</Chip>
           </div>
@@ -135,11 +177,18 @@ export default function CinemaDetail() {
             Mulai <strong>{rupiah(cinema.price_regular)}</strong>
             <span className="text-muted"> · Premium {rupiah(cinema.price_premium)}</span>
           </p>
-          {pos && (
-            <a href={directionsUrl(pos)} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center text-sm font-bold text-accent-ink underline">
-              Rute di Google Maps
-            </a>
-          )}
+          <p className="flex flex-wrap items-center gap-x-4">
+            {pos && (
+              <a href={directionsUrl(pos)} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center text-sm font-bold text-accent-ink underline">
+                Rute di Google Maps
+              </a>
+            )}
+            {site && (
+              <a href={site} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center text-sm font-bold text-accent-ink underline">
+                Situs resmi
+              </a>
+            )}
+          </p>
         </div>
       </section>
 

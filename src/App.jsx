@@ -376,6 +376,7 @@ export default function App() {
                 <Route path="/lupa-sandi" element={<LupaSandi />} />
                 <Route path="/atur-sandi" element={<AturSandi />} />
                 <Route path="/bioskop" element={<Cinemas />} />
+                <Route path="/bioskop/lokasi/:key" element={<CinemaDetail real />} />
                 <Route path="/bioskop/:id" element={<CinemaDetail />} />
                 <Route path="/sedang-tayang" element={<NowShowing />} />
                 <Route path="/segera-hadir" element={<ComingSoon />} />
