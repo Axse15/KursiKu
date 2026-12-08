@@ -77,6 +77,7 @@ const MESSAGES = [
   [/rate limit|too many requests|security purposes/i, 'Terlalu banyak percobaan. Tunggu beberapa menit lalu coba lagi.'],
   [/signups? (are )?(not allowed|disabled)|signup is disabled/i, 'Pendaftaran email sedang dimatikan di server.'],
   [/unable to validate email|invalid format|email address .* is invalid/i, 'Format email tidak valid.'],
+  [/code verifier|pkce|flow state|code challenge/i, 'Login Google tidak selesai karena halaman dibuka ulang atau berpindah browser di tengah proses. Buka kursi-ku-673w.vercel.app langsung, matikan "Situs desktop" kalau menyala, lalu tekan Masuk dengan Google sekali lagi.'],
   [/oauth callback with invalid state|bad_oauth|invalid_request|state parameter/i, 'Login Google terputus di tengah jalan. Buka kursi-ku-673w.vercel.app langsung di Chrome atau Safari (bukan dari dalam aplikasi lain), lalu coba lagi.'],
   [/failed to fetch|network|load failed/i, 'Tidak bisa terhubung ke server. Periksa koneksi internetmu.'],
 ]
@@ -84,6 +85,22 @@ export function authMessage(err) {
   const raw = (err && (err.message || String(err))) || ''
   for (const [re, text] of MESSAGES) if (re.test(raw)) return text
   return raw ? `Gagal: ${raw}` : 'Terjadi kesalahan. Coba lagi.'
+}
+
+// Buang sisa ?code= / ?error= dari alamat halaman setelah proses login selesai (berhasil atau gagal).
+// Kode login hanya berlaku sekali; kalau alamatnya dibiarkan, memuat ulang halaman (mis. saat mode desktop dinyalakan/dimatikan)
+// akan menukar kode yang sama lagi dan memunculkan error.
+function cleanAuthUrl() {
+  try {
+    const u = new URL(window.location.href)
+    const keys = ['code', 'error', 'error_code', 'error_description']
+    let changed = false
+    for (const k of keys) if (u.searchParams.has(k)) { u.searchParams.delete(k); changed = true }
+    if (/(^#|&)(error|error_code|error_description|access_token)=/.test(u.hash)) { u.hash = ''; changed = true }
+    if (changed) window.history.replaceState(window.history.state, '', u.pathname + u.search + u.hash)
+  } catch {
+    /* abaikan */
+  }
 }
 
 // Kalau Google/Supabase mengembalikan error, alasannya ada di alamat halaman (?error_description=...)
@@ -119,7 +136,10 @@ export function AuthProvider({ children }) {
         setUser(data?.session?.user ?? null)
       })
       .catch((e) => active && setAuthError(e.message || 'Gagal memeriksa sesi login'))
-      .finally(() => active && setLoading(false))
+      .finally(() => {
+        cleanAuthUrl()
+        if (active) setLoading(false)
+      })
 
     // Jangan memanggil API Supabase di dalam callback ini (bisa membuat macet). Cukup simpan state.
     const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
