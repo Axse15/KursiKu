@@ -60,6 +60,12 @@ const extra = await supabase.rpc('jadwal_tambahan')
 if (extra.error) console.warn(`Jadwal tambahan dilewati: ${extra.error.message}${/jadwal_tambahan/.test(extra.error.message) ? ' (jalankan supabase-v21-jadwal-film-lama.sql di SQL Editor)' : ''}`)
 else console.log(`Jadwal tambahan: ${extra.data} sesi baru untuk film yang sudah lama tayang.`)
 
+// 4b. Isi jadwal untuk cabang di seluruh Indonesia: cabang baru (dan hari yang kosong) diberi jadwal, hanya untuk film yang memang
+//     akan tetap ditayangkan di sana (rumus sama dengan langkah 5). Perlu supabase-v25-cabang-seluruh-indonesia.sql. Kalau belum dijalankan, dilewati.
+const branches = await supabase.rpc('isi_jadwal_cabang')
+if (branches.error) console.warn(`Jadwal cabang dilewati: ${branches.error.message}${/isi_jadwal_cabang/.test(branches.error.message) ? ' (jalankan supabase-v25-cabang-seluruh-indonesia.sql di SQL Editor)' : ''}`)
+else console.log(`Jadwal cabang: ${branches.data} sesi baru untuk cabang di berbagai kota.`)
+
 // 5. Tiap bioskop hanya menayangkan sebagian film (bukan semua). Harus dijalankan SETELAH jadwal dibuat, karena generator
 //    membuat ulang jadwal yang sudah dibuang. Perlu supabase-v22-jadwal-per-bioskop.sql. Kalau belum dijalankan, semua film tetap tayang di semua bioskop.
 const trim = await supabase.rpc('rampingkan_jadwal')
