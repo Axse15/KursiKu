@@ -6,7 +6,7 @@ import { MAX_SEATS, cinemaLabel, fmtDate, fmtTime, rupiah } from '../lib/config'
 import { firstName, rememberReturn, useAuth } from '../lib/auth'
 import { useProfile } from '../lib/profile'
 import { VALID_SEAT, seatPrice, sortSeats } from '../lib/seats'
-import { kelasKursi } from '../lib/kursi'
+import { kelasBioskop, kelasKursi, paketLengkap, studioLabel } from '../lib/kursi'
 import { makeCode, saveCode } from '../lib/booking'
 import { applyPromo, normalizeCode } from '../lib/promo'
 import { dealPercent } from '../lib/deals'
@@ -105,7 +105,8 @@ export default function Checkout() {
 
   if (error) return <ErrorBox message={error} onRetry={reload} />
   if (loading && !showtime) return <Skeleton className="h-72" />
-  if (!showtime || !seatsValid) {
+  // paket kursi (mis. Sweetbox) harus utuh; alamat yang diubah manual dan memotong paket ditolak
+  if (!showtime || !seatsValid || !paketLengkap(kelasBioskop(showtime.cinemas, showtime.studio), seats)) {
     return (
       <Empty title="Pesanan tidak valid">
         <Link to="/" className="font-semibold text-accent-ink underline">Mulai dari beranda</Link>
@@ -277,14 +278,14 @@ export default function Checkout() {
         <p className="text-lg font-bold leading-snug tracking-tight">{showtime.movies.title}</p>
         {showtime.cinemas && <p className="mt-1 text-sm font-bold">{cinemaLabel(showtime)}</p>}
         <p className="mt-1 text-xs capitalize text-ink-2">
-          {fmtDate(showtime.starts_at)} · {fmtTime(showtime.starts_at)} · {showtime.studio}
+          {fmtDate(showtime.starts_at)} · {fmtTime(showtime.starts_at)} · {studioLabel(showtime.cinemas, showtime.studio)}
         </p>
       </div>
       <div className="p-4">
         <ul className="divide-y divide-line text-sm">
           {seats.map((c) => (
             <li key={c} className="flex justify-between py-2">
-              <span>Kursi {c} ({kelasKursi(showtime.cinemas, c).name})</span>
+              <span>Kursi {c} ({kelasKursi(showtime.cinemas, c, showtime.studio).name})</span>
               <span className="tnum">{rupiah(seatPrice(c, showtime))}</span>
             </li>
           ))}

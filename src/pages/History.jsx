@@ -6,7 +6,7 @@ import { rememberReturn, useAuth } from "../lib/auth";
 import { getCodes } from "../lib/booking";
 import { cinemaLabel, fmtDate, fmtTime, fmtWhen } from "../lib/config";
 import { sortSeats } from "../lib/seats";
-import { kelompokKelas } from "../lib/kursi";
+import { kelompokKelas, studioLabel } from "../lib/kursi";
 import {
   Chip,
   Empty,
@@ -135,14 +135,14 @@ export default function History() {
                 )}
                 <span className="mt-1 block text-xs capitalize text-muted">
                   {fmtDate(o.showtime.starts_at)} ·{" "}
-                  {fmtTime(o.showtime.starts_at)} · {o.showtime.studio}
+                  {fmtTime(o.showtime.starts_at)} · {studioLabel(o.showtime.cinemas, o.showtime.studio)}
                 </span>
                 <span className="mt-2 block text-sm">
                   Kursi {sortSeats(o.seats).join(", ")}
                   {" "}
                   <span className="text-muted">
                     (
-                    {kelompokKelas(o.showtime.cinemas, o.seats)
+                    {kelompokKelas(o.showtime.cinemas, o.seats, o.showtime.studio)
                       .map((g) => g.name)
                       .join(", ")}
                     )

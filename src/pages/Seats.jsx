@@ -27,7 +27,15 @@ import {
 } from "../lib/seats";
 import { dealPercent, dealPrice } from "../lib/deals";
 import { useAuth } from "../lib/auth";
-import { kelasBioskop, kelasKursi } from "../lib/kursi";
+import {
+  kelasBioskop,
+  kelasKursi,
+  kursiPaket,
+  kursiTerkunci,
+  lengkapiPaket,
+  namaTingkat,
+  studioLabel,
+} from "../lib/kursi";
 import {
   Empty,
   ErrorBox,
@@ -50,9 +58,19 @@ function LoginNote() {
   );
 }
 
-function Seat({ code, status, onToggle, cinema }) {
+function Seat({ code, status, onToggle, cinema, studio, layout }) {
   const premium = isPremium(code);
-  const label = `Kursi ${code}, ${kelasKursi(cinema, code).name}, ${
+  const bundle = layout.bundleOf(code);
+  // kursi dalam satu paket (mis. Sweetbox) digambar menyambung: kiri membulat, tengah rata, kanan membulat
+  const idx = bundle ? bundle.seats.indexOf(code) : -1;
+  const join = !bundle
+    ? ""
+    : idx === 0
+      ? " -mr-0.5 rounded-r-none border-r-0 sm:-mr-1"
+      : idx === bundle.seats.length - 1
+        ? " rounded-l-none"
+        : " -mr-0.5 rounded-none border-x-0 sm:-mr-1";
+  const label = `Kursi ${code}, ${kelasKursi(cinema, code, studio).name}${bundle ? ` (satu paket ${bundle.seats.length} kursi)` : ""}, ${
     status === "taken"
       ? "sudah terjual"
       : status === "selected"
@@ -75,15 +93,15 @@ function Seat({ code, status, onToggle, cinema }) {
       aria-pressed={status === "selected"}
       disabled={status === "taken"}
       onClick={() => onToggle(code)}
-      className={`flex h-6 w-6 items-center justify-center border-2 text-[10px] font-medium transition-colors sm:h-8 sm:w-8 sm:text-xs ${styles[status]}`}
+      className={`flex h-6 w-6 items-center justify-center border-2 text-[10px] font-medium transition-colors sm:h-8 sm:w-8 sm:text-xs ${styles[status]}${join}`}
     >
       {status === "taken" ? "✕" : status === "selected" ? "✓" : code.slice(1)}
     </button>
   );
 }
 
-function Legend({ cinema }) {
-  const kelas = kelasBioskop(cinema);
+function Legend({ layout }) {
+  const nama = namaTingkat(layout);
   const item = "flex items-center gap-2 text-xs text-muted";
   const box =
     "flex h-5 w-5 items-center justify-center rounded-sm border-2 text-[10px]";
@@ -91,14 +109,26 @@ function Legend({ cinema }) {
     <ul className="mt-6 flex flex-wrap justify-center gap-x-4 gap-y-2">
       <li className={item}>
         <span className={`${box} border-field bg-panel`}>1</span>
-        {kelas.reguler.name}
+        {nama.reguler}
       </li>
       <li className={item}>
         <span className={`${box} rounded-t-lg border-accent-ink bg-panel`}>
           1
         </span>
-        {kelas.premium.name}
+        {nama.premium}
       </li>
+      {[...new Set(layout.bundles.map((b) => b.name))].map((name) => {
+        const n = layout.bundles.find((b) => b.name === name).seats.length;
+        return (
+          <li key={name} className={item}>
+            <span className="flex" aria-hidden="true">
+              <span className={`${box} -mr-0.5 rounded-r-none border-r-0 border-accent-ink bg-panel`} />
+              <span className={`${box} rounded-l-none border-accent-ink bg-panel`} />
+            </span>
+            {name} (paket {n} kursi)
+          </li>
+        );
+      })}
       <li className={item}>
         <span
           className={`${box} border-edge bg-accent font-bold text-on-accent`}
@@ -150,9 +180,11 @@ export default function Seats() {
   // buang pilihan yang ternyata sudah terjual (mis. diambil orang lain) dan beri tahu pengguna
   useEffect(() => {
     if (!data) return;
-    const lost = selected.filter((c) => data.taken.has(c));
+    const lay = kelasBioskop(data.showtime.cinemas, data.showtime.studio);
+    const gone = kursiTerkunci(lay, data.taken);
+    const lost = selected.filter((c) => gone.has(c));
     if (lost.length > 0) {
-      setSelected((sel) => sel.filter((c) => !data.taken.has(c)));
+      setSelected((sel) => sel.filter((c) => !gone.has(c)));
       setNotice(`Kursi ${lost.join(", ")} baru saja dipesan orang lain.`);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -205,7 +237,9 @@ export default function Seats() {
     );
   }
 
-  const { showtime, taken } = data;
+  const { showtime, taken: soldSeats } = data;
+  const layout = kelasBioskop(showtime.cinemas, showtime.studio);
+  const taken = kursiTerkunci(layout, soldSeats); // terjual + sisa paket yang kursinya sudah ada yang terjual
   const pct = dealPercent(showtime.movie_id, showtime.starts_at); // diskon film untuk hari tayang ini
   const total = selected.reduce(
     (sum, c) => sum + seatPrice(c, showtime, pct),
@@ -213,17 +247,25 @@ export default function Seats() {
   );
 
   function toggle(code) {
+    const bundle = layout.bundleOf(code);
+    const group = bundle ? bundle.seats : [code]; // kursi paket dipilih dan dilepas bersama-sama
     if (selected.includes(code)) {
-      setSelected(selected.filter((c) => c !== code));
+      setSelected(selected.filter((c) => !group.includes(c)));
       setNotice("");
       return;
     }
-    if (selected.length >= MAX_SEATS) {
-      setNotice(`Maksimal ${MAX_SEATS} kursi per pesanan.`);
+    if (selected.length + group.length > MAX_SEATS) {
+      setNotice(
+        bundle
+          ? `${bundle.name} satu paket ${group.length} kursi, melebihi batas ${MAX_SEATS} kursi per pesanan.`
+          : `Maksimal ${MAX_SEATS} kursi per pesanan.`,
+      );
       return;
     }
-    setSelected([...selected, code]);
-    setNotice("");
+    setSelected(sortSeats([...selected, ...group]));
+    setNotice(
+      bundle ? `${bundle.name}: kursi ${group.join(", ")} dijual satu paket.` : "",
+    );
   }
 
   function pickBest() {
@@ -236,7 +278,7 @@ export default function Seats() {
       setNotice(`Maksimal ${MAX_SEATS} kursi per pesanan.`);
       return;
     }
-    const result = findBestSeats(n, taken);
+    const result = findBestSeats(n, new Set([...taken, ...kursiPaket(layout)])); // kursi paket tidak ikut dipilihkan otomatis
     if (!result) {
       setNotice(
         `Tidak ada ${n} kursi berdampingan yang tersedia. Coba jumlah yang lebih kecil.`,
@@ -274,8 +316,16 @@ export default function Seats() {
       setNotice(`Kursi ${sortSeats(sold).join(", ")} sudah terjual.`);
       return;
     }
-    if (codes.length > MAX_SEATS) {
+    const all = lengkapiPaket(layout, codes); // kursi paket ikut dipilih lengkap
+    if (all.length > MAX_SEATS) {
       setNotice(`Maksimal ${MAX_SEATS} kursi per pesanan.`);
+      return;
+    }
+    if (all.length > codes.length) {
+      const extra = all.filter((c) => !codes.includes(c));
+      setNotice(`Kursi ${extra.join(", ")} ikut dipilih karena satu paket.`);
+      setSelected(all);
+      setTyped("");
       return;
     }
     setSelected(sortSeats(codes));
@@ -298,7 +348,7 @@ export default function Seats() {
         )}
         <p className="mt-1 text-sm capitalize text-muted">
           {fmtDate(showtime.starts_at)} · {fmtTime(showtime.starts_at)} ·{" "}
-          {showtime.studio}
+          {studioLabel(showtime.cinemas, showtime.studio)}
         </p>
         {pct > 0 && (
           <p className="mt-3">
@@ -387,7 +437,14 @@ export default function Seats() {
                           : "free";
                       return (
                         <Fragment key={code}>
-                          <Seat code={code} status={status} onToggle={toggle} cinema={showtime.cinemas} />
+                          <Seat
+                            code={code}
+                            status={status}
+                            onToggle={toggle}
+                            cinema={showtime.cinemas}
+                            studio={showtime.studio}
+                            layout={layout}
+                          />
                           {AISLE_AFTER.includes(col) && (
                             <span
                               className="w-2 min-[400px]:w-3 sm:w-5"
@@ -401,24 +458,30 @@ export default function Seats() {
                 ))}
               </div>
             </div>
-            <Legend cinema={showtime.cinemas} />
+            <Legend layout={layout} />
             <p className="tnum mt-2 text-center text-xs text-faint">
-              {kelasBioskop(showtime.cinemas).reguler.name}{" "}
+              {namaTingkat(layout).reguler}{" "}
               {pct > 0 && <s>{rupiah(showtime.price_regular)}</s>}{" "}
               {rupiah(dealPrice(showtime.price_regular, pct))} ·{" "}
-              {kelasBioskop(showtime.cinemas).premium.name} (baris F-H){" "}
+              {namaTingkat(layout).premium}
+              {layout.reguler.name === layout.premium.name ? "" : " (baris F-H)"}{" "}
               {pct > 0 && <s>{rupiah(showtime.price_premium)}</s>}{" "}
               {rupiah(dealPrice(showtime.price_premium, pct))}
             </p>
             <ul className="mx-auto mt-2 max-w-md space-y-0.5 text-center text-xs text-muted">
               <li>
-                <b className="text-ink-2">{kelasBioskop(showtime.cinemas).reguler.name}</b>:{" "}
-                {kelasBioskop(showtime.cinemas).reguler.desc}
+                <b className="text-ink-2">{layout.reguler.name}</b>: {layout.reguler.desc}
               </li>
-              <li>
-                <b className="text-ink-2">{kelasBioskop(showtime.cinemas).premium.name}</b>:{" "}
-                {kelasBioskop(showtime.cinemas).premium.desc}
-              </li>
+              {layout.reguler.name !== layout.premium.name && (
+                <li>
+                  <b className="text-ink-2">{layout.premium.name}</b>: {layout.premium.desc}
+                </li>
+              )}
+              {[...new Map(layout.bundles.map((b) => [b.name, b])).values()].map((b) => (
+                <li key={b.name}>
+                  <b className="text-ink-2">{b.name}</b> (baris {b.seats[0][0]}, paket {b.seats.length} kursi): {b.desc}
+                </li>
+              ))}
             </ul>
           </div>
 

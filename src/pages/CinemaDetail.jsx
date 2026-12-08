@@ -6,6 +6,7 @@ import { useCinema } from '../lib/cinema'
 import { cinemaCoords, useUserLocation } from '../lib/geo'
 import { directionsUrl, fmtKm, hash100, haversineKm, loadRealCinema } from '../lib/nearby'
 import { dayKey, fmtDayChip, fmtTime, rupiah } from '../lib/config'
+import { studioLabel } from '../lib/kursi'
 import { dealPercent, dealPrice } from '../lib/deals'
 import { ageOf } from '../lib/age'
 import AgeBadge from '../components/AgeBadge'
@@ -260,7 +261,7 @@ export default function CinemaDetail({ real = false }) {
                               className="nb-lift block min-h-11 min-w-[5.5rem] rounded-xl border-2 border-edge bg-panel px-3 py-2 text-center shadow-nb"
                             >
                               <span className="tnum block text-lg font-semibold">{fmtTime(s.starts_at)}</span>
-                              <span className="block text-xs font-bold text-ink-2">{s.studio || 'Reguler'}</span>
+                              <span className="block text-xs font-bold text-ink-2">{s.studio ? studioLabel(base, s.studio) : 'Reguler'}</span>
                               {pct > 0 && <span className="block text-xs text-faint line-through">{rupiah(s.price_regular)}</span>}
                               <span className={`tnum block text-xs ${pct > 0 ? 'font-semibold text-accent-ink' : 'text-muted'}`}>{rupiah(dealPrice(s.price_regular, pct))}</span>
                             </Link>

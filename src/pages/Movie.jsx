@@ -4,6 +4,7 @@ import { supabase, unwrap } from '../lib/supabase'
 import { useAsync } from '../lib/useAsync'
 import { useCinema } from '../lib/cinema'
 import { dayKey, fmtDayChip, fmtTime, rupiah, scoreLabel } from '../lib/config'
+import { studioLabel } from '../lib/kursi'
 import { dealPercent, dealPrice } from '../lib/deals'
 import { rankCinemas, useUserLocation } from '../lib/geo'
 import { fmtKm } from '../lib/nearby'
@@ -228,7 +229,7 @@ export default function Movie() {
                                     className="nb-lift block min-h-11 min-w-[5.5rem] rounded-xl border-2 border-edge bg-panel px-3 py-2 text-center shadow-nb"
                                   >
                                     <span className="tnum block text-lg font-semibold">{fmtTime(s.starts_at)}</span>
-                                    <span className="block text-xs text-muted">{s.studio}</span>
+                                    <span className="block text-xs text-muted">{studioLabel(cinema, s.studio)}</span>
                                     {pct > 0 && <span className="block text-xs text-faint line-through">{rupiah(s.price_regular)}</span>}
                                     <span className={`tnum block text-xs ${pct > 0 ? 'font-semibold text-accent-ink' : 'text-muted'}`}>
                                       {rupiah(dealPrice(s.price_regular, pct))}
