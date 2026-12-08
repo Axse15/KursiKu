@@ -186,16 +186,13 @@ export default function NearbyCinemas({ geo, nearest, onPick, onPickReal, picked
     <div className={`${box} space-y-3`}>
       <RealList lat={lat} lon={lon} onPickReal={onPickReal} pickedId={pickedId} canShow={canShow} />
 
-      <div className="flex flex-wrap items-center justify-between gap-x-4 border-t border-line pt-2">
-        {nearest ? (
+      {nearest && (
+        <div className="border-t border-line pt-2">
           <button type="button" onClick={onPick} className="inline-flex min-h-11 items-center text-sm font-semibold text-accent-ink underline">
             Tampilkan hanya jadwal {nearest.cinema.name}
           </button>
-        ) : (
-          <span />
-        )}
-        <span className="text-[11px] text-faint">© OpenStreetMap</span>
-      </div>
+        </div>
+      )}
     </div>
   )
 }

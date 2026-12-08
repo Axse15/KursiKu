@@ -251,9 +251,6 @@ export default function Movie() {
                         )
                       })}
                     </div>
-                    {days.some((d) => dealPercent(movie.id, firstOfDay[d]) > 0) && (
-                      <p className="mt-2 text-xs text-muted">Angka −% di bawah tanggal adalah diskon film untuk hari itu. Diskon berganti setiap hari.</p>
-                    )}
                   </div>
                 )}
               </div>
