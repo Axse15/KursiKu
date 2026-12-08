@@ -253,6 +253,8 @@ export function loadRealCinema(key) {
     return null
   }
 }
+// Persentase film yang tayang di satu bioskop sungguhan (sisanya tidak tayang di sana). Dipakai halaman bioskop dan halaman film.
+export const SHARE_REAL = 60
 // Hash tetap (FNV-1a) 0-99: dipakai memilih sebagian film secara konsisten untuk satu bioskop.
 export function hash100(str) {
   let h = 2166136261

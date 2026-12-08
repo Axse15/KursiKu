@@ -6,6 +6,7 @@ import { useAsync } from "../lib/useAsync";
 import { cinemaLabel, fmtDate, fmtTime, rupiah } from "../lib/config";
 import { sortSeats } from "../lib/seats";
 import { kelompokKelas, studioLabel } from "../lib/kursi";
+import { bookingVenue, classCinema } from "../lib/venue";
 import { orderTotals } from "../lib/order";
 import { usePromoMap } from "../lib/usePromos";
 import { Empty, ErrorBox, Skeleton, btnGhost } from "../components/ui";
@@ -86,6 +87,8 @@ export default function Ticket() {
   if (promoCode && !promoMap) return <Skeleton className="h-96" />; // tunggu data promo supaya total tidak sempat tampil tanpa potongan
 
   const showtime = rows[0].showtimes;
+  const venue = bookingVenue(code); // bioskop sungguhan yang dipilih saat memesan (dicatat di browser ini), kalau ada
+  const kelasCinema = classCinema(venue, showtime.cinemas);
   const seats = sortSeats(rows.map((r) => r.seat_code));
   const promo = promoCode ? promoMap?.[promoCode] || null : null;
   const pointsUsed = rows.reduce((sum, r) => sum + (r.points_used || 0), 0); // dicatat di baris kursi pertama
@@ -126,12 +129,21 @@ export default function Ticket() {
           <h1 className="mt-2 text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl">
             {showtime.movies.title}
           </h1>
-          {showtime.cinemas && (
-            <p className="mt-3 font-semibold">{cinemaLabel(showtime)}</p>
+          {venue ? (
+            <>
+              <p className="mt-3 font-semibold">{venue.name}</p>
+              <p className="text-xs text-muted">
+                Jadwal dan harga cabang {cinemaLabel(showtime)}
+              </p>
+            </>
+          ) : (
+            showtime.cinemas && (
+              <p className="mt-3 font-semibold">{cinemaLabel(showtime)}</p>
+            )
           )}
           <p className="mt-1 text-sm capitalize text-muted">
             {fmtDate(showtime.starts_at)} · {fmtTime(showtime.starts_at)} ·{" "}
-            {studioLabel(showtime.cinemas, showtime.studio)}
+            {studioLabel(kelasCinema, showtime.studio)}
           </p>
 
           <dl className="mt-6 grid grid-cols-2 gap-x-4 gap-y-5 border-t-2 border-dashed border-edge/40 pt-5 text-sm">
@@ -140,12 +152,11 @@ export default function Ticket() {
               <dd className="text-2xl font-extrabold leading-tight text-accent-ink">
                 {seats.join(", ")}
               </dd>
-              {kelompokKelas(showtime.cinemas, seats, showtime.studio).map((g) => (
+              {kelompokKelas(kelasCinema, seats, showtime.studio).map((g) => (
                 <dd key={g.name} className="mt-1 text-xs text-muted">
                   <b className="text-ink-2">{g.name}</b>
                   {" · "}
                   {g.seats.join(", ")}
-                  <span className="block">{g.desc}</span>
                 </dd>
               ))}
             </div>

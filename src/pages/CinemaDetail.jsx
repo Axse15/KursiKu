@@ -4,7 +4,7 @@ import { supabase, unwrap } from '../lib/supabase'
 import { useAsync } from '../lib/useAsync'
 import { useCinema } from '../lib/cinema'
 import { cinemaCoords, useUserLocation } from '../lib/geo'
-import { directionsUrl, fmtKm, hash100, haversineKm, loadRealCinema } from '../lib/nearby'
+import { SHARE_REAL, directionsUrl, fmtKm, hash100, haversineKm, loadRealCinema } from '../lib/nearby'
 import { dayKey, fmtDayChip, fmtTime, rupiah } from '../lib/config'
 import { studioLabel } from '../lib/kursi'
 import { dealPercent, dealPrice } from '../lib/deals'
@@ -17,7 +17,6 @@ import { Chip, Empty, ErrorBox, Poster, SectionTitle, Skeleton } from '../compon
 const CinemaMap = lazy(() => import('../components/CinemaMap'))
 
 // Sebagian film saja per bioskop sungguhan (sekitar 30%), dipilih tetap lewat hash supaya tiap bioskop punya daftar sendiri dan tidak berubah tiap dibuka.
-const SHARE = 60
 
 // Detail satu bioskop: alamat, jarak, lalu film yang tayang HANYA di bioskop ini, per tanggal.
 // Cabang KursiKu dibuka di /bioskop/:id. Bioskop sungguhan (XXI, CGV, ...) dibuka di /bioskop/lokasi/:key dan memakai
@@ -41,7 +40,7 @@ export default function CinemaDetail({ real = false }) {
     return best?.c || cinemas[0] || null
   }, [real, id, stub, cinemas])
   const cinema = useMemo(
-    () => (real ? (stub && base ? { ...base, id: key, name: stub.name, address: stub.address, city: '', formats: stub.formats || [] } : null) : base),
+    () => (real ? (stub && base ? { ...base, id: key, name: stub.name, brand: stub.brand || null, address: stub.address, city: '', formats: stub.formats || [] } : null) : base),
     [real, stub, base, key]
   )
   const geo = useUserLocation({ auto: true })
@@ -75,7 +74,7 @@ export default function CinemaDetail({ real = false }) {
   const showtimes = useMemo(() => {
     const all = (data || []).filter((s) => s.movies)
     if (!real) return all
-    const part = all.filter((s) => hash100(`${key}:${s.movie_id}`) < SHARE)
+    const part = all.filter((s) => hash100(`${key}:${s.movie_id}`) < SHARE_REAL)
     return part.length ? part : all
   }, [data, real, key])
   const firstOfDay = useMemo(() => {
@@ -257,11 +256,11 @@ export default function CinemaDetail({ real = false }) {
                         return (
                           <li key={s.id}>
                             <Link
-                              to={`/pilih-kursi/${s.id}`}
+                              to={`/pilih-kursi/${s.id}${real ? `?bioskop=${key}` : ''}`}
                               className="nb-lift block min-h-11 min-w-[5.5rem] rounded-xl border-2 border-edge bg-panel px-3 py-2 text-center shadow-nb"
                             >
                               <span className="tnum block text-lg font-semibold">{fmtTime(s.starts_at)}</span>
-                              <span className="block text-xs font-bold text-ink-2">{s.studio ? studioLabel(base, s.studio) : 'Reguler'}</span>
+                              <span className="block text-xs font-bold text-ink-2">{s.studio ? studioLabel(cinema, s.studio) : 'Reguler'}</span>
                               {pct > 0 && <span className="block text-xs text-faint line-through">{rupiah(s.price_regular)}</span>}
                               <span className={`tnum block text-xs ${pct > 0 ? 'font-semibold text-accent-ink' : 'text-muted'}`}>{rupiah(dealPrice(s.price_regular, pct))}</span>
                             </Link>

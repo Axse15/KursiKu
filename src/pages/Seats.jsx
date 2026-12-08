@@ -29,6 +29,7 @@ import {
 } from "../lib/seats";
 import { dealPercent, dealPrice } from "../lib/deals";
 import { useAuth } from "../lib/auth";
+import { classCinema, venueFromParams } from "../lib/venue";
 import {
   kelasBioskop,
   kelasKursi,
@@ -151,6 +152,7 @@ export default function Seats() {
   const { showtimeId } = useParams();
   const [params] = useSearchParams();
   const navigate = useNavigate();
+  const venue = venueFromParams(params); // bioskop sungguhan yang dipilih di halaman film (kalau ada)
 
   const { data, loading, error, reload } = useAsync(async () => {
     const showtime = unwrap(
@@ -182,7 +184,7 @@ export default function Seats() {
   // buang pilihan yang ternyata sudah terjual (mis. diambil orang lain) dan beri tahu pengguna
   useEffect(() => {
     if (!data) return;
-    const lay = kelasBioskop(data.showtime.cinemas, data.showtime.studio);
+    const lay = kelasBioskop(classCinema(venue, data.showtime.cinemas), data.showtime.studio);
     const gone = kursiTerkunci(lay, data.taken);
     const lost = selected.filter((c) => gone.has(c));
     if (lost.length > 0) {
@@ -240,7 +242,8 @@ export default function Seats() {
   }
 
   const { showtime, taken: soldSeats } = data;
-  const layout = kelasBioskop(showtime.cinemas, showtime.studio);
+  const kelasCinema = classCinema(venue, showtime.cinemas); // nama kelas kursi mengikuti bioskop pilihan
+  const layout = kelasBioskop(kelasCinema, showtime.studio);
   const taken = kursiTerkunci(layout, soldSeats); // terjual + sisa paket yang kursinya sudah ada yang terjual
   const pct = dealPercent(showtime.movie_id, showtime.starts_at); // diskon film untuk hari tayang ini
   const total = selected.reduce(
@@ -343,14 +346,23 @@ export default function Seats() {
         <h1 className="text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl">
           {showtime.movies.title}
         </h1>
-        {showtime.cinemas && (
-          <p className="mt-2 font-semibold text-accent-ink">
-            {cinemaLabel(showtime)}
-          </p>
+        {venue ? (
+          <>
+            <p className="mt-2 font-semibold text-accent-ink">{venue.name}</p>
+            <p className="text-xs text-muted">
+              Jadwal dan harga mengikuti cabang {cinemaLabel(showtime)}; tiket diterbitkan KursiKu.
+            </p>
+          </>
+        ) : (
+          showtime.cinemas && (
+            <p className="mt-2 font-semibold text-accent-ink">
+              {cinemaLabel(showtime)}
+            </p>
+          )
         )}
         <p className="mt-1 text-sm capitalize text-muted">
           {fmtDate(showtime.starts_at)} · {fmtTime(showtime.starts_at)} ·{" "}
-          {studioLabel(showtime.cinemas, showtime.studio)}
+          {studioLabel(kelasCinema, showtime.studio)}
         </p>
         {pct > 0 && (
           <p className="mt-3">
@@ -443,7 +455,7 @@ export default function Seats() {
                             code={code}
                             status={status}
                             onToggle={toggle}
-                            cinema={showtime.cinemas}
+                            cinema={kelasCinema}
                             studio={showtime.studio}
                             layout={layout}
                           />
@@ -470,21 +482,6 @@ export default function Seats() {
               {pct > 0 && <s>{rupiah(showtime.price_premium)}</s>}{" "}
               {rupiah(dealPrice(showtime.price_premium, pct))}
             </p>
-            <ul className="mx-auto mt-2 max-w-md space-y-0.5 text-center text-xs text-muted">
-              <li>
-                <b className="text-ink-2">{layout.reguler.name}</b>: {layout.reguler.desc}
-              </li>
-              {layout.reguler.name !== layout.premium.name && (
-                <li>
-                  <b className="text-ink-2">{layout.premium.name}</b>: {layout.premium.desc}
-                </li>
-              )}
-              {[...new Map(layout.bundles.map((b) => [b.name, b])).values()].map((b) => (
-                <li key={b.name}>
-                  <b className="text-ink-2">{b.name}</b> (baris {b.seats[0][0]}, paket {b.seats.length} kursi): {b.desc}
-                </li>
-              ))}
-            </ul>
           </div>
 
           {notice && (
@@ -513,7 +510,7 @@ export default function Seats() {
               disabled={selected.length === 0}
               onClick={() =>
                 navigate(
-                  `/checkout/${showtimeId}?seats=${sortSeats(selected).join(",")}`,
+                  `/checkout/${showtimeId}?seats=${sortSeats(selected).join(",")}${venue ? `&bioskop=${venue.key}` : ""}`,
                 )
               }
               className={`${btnPrimary} lg:w-full`}

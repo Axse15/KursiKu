@@ -75,13 +75,18 @@ function hash(text) {
   return h >>> 0
 }
 
+const BRAND_KEY = { xxi: 'xxi', cgv: 'cgv', 'cinépolis': 'cinepolis', cinepolis: 'cinepolis', flix: 'flix' }
 export function chainKeyOf(cinema) {
   const name = cinema?.name
   if (!name) return null
+  // bioskop sungguhan dari peta membawa merek terdeteksi (XXI, CGV, ...); itu paling tepat untuk menentukan jaringan
+  const byBrand = BRAND_KEY[String(cinema.brand || '').toLowerCase()]
+  if (byBrand) return byBrand
   if (/\bxxi\b/i.test(name)) return 'xxi'
   if (/\bcgv\b/i.test(name)) return 'cgv'
   if (/cin[eé]polis/i.test(name)) return 'cinepolis'
   if (/\bflix\b/i.test(name)) return 'flix'
+  if (cinema.real) return null // bioskop sungguhan bermerek lain (mis. Kineforum): pakai nama kelas umum, jangan ditebak
   return KEYS[hash(name) % KEYS.length]
 }
 

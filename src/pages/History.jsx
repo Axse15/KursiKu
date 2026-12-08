@@ -7,6 +7,7 @@ import { getCodes } from "../lib/booking";
 import { cinemaLabel, fmtDate, fmtTime, fmtWhen } from "../lib/config";
 import { sortSeats } from "../lib/seats";
 import { kelompokKelas, studioLabel } from "../lib/kursi";
+import { bookingVenue, classCinema } from "../lib/venue";
 import {
   Chip,
   Empty,
@@ -96,6 +97,7 @@ export default function History() {
     return () => window.removeEventListener(SCAN_EVENT, onScan);
   }, []);
   const scannedOf = (o) => (o.code in live ? live[o.code] : o.scannedAt);
+  const venueOf = (o) => bookingVenue(o.code); // bioskop sungguhan pilihan saat memesan (dicatat di browser ini)
 
   let content;
   if (error) content = <ErrorBox message={error} onRetry={reload} />;
@@ -128,21 +130,21 @@ export default function History() {
                 <span className="block text-lg font-bold leading-tight tracking-tight">
                   {o.showtime.movies.title}
                 </span>
-                {o.showtime.cinemas && (
+                {(venueOf(o) || o.showtime.cinemas) && (
                   <span className="mt-1 block text-sm font-semibold text-accent-ink">
-                    {cinemaLabel(o.showtime)}
+                    {venueOf(o) ? venueOf(o).name : cinemaLabel(o.showtime)}
                   </span>
                 )}
                 <span className="mt-1 block text-xs capitalize text-muted">
                   {fmtDate(o.showtime.starts_at)} ·{" "}
-                  {fmtTime(o.showtime.starts_at)} · {studioLabel(o.showtime.cinemas, o.showtime.studio)}
+                  {fmtTime(o.showtime.starts_at)} · {studioLabel(classCinema(venueOf(o), o.showtime.cinemas), o.showtime.studio)}
                 </span>
                 <span className="mt-2 block text-sm">
                   Kursi {sortSeats(o.seats).join(", ")}
                   {" "}
                   <span className="text-muted">
                     (
-                    {kelompokKelas(o.showtime.cinemas, o.seats, o.showtime.studio)
+                    {kelompokKelas(classCinema(venueOf(o), o.showtime.cinemas), o.seats, o.showtime.studio)
                       .map((g) => g.name)
                       .join(", ")}
                     )
