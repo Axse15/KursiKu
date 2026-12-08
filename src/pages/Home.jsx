@@ -180,6 +180,7 @@ function Hero({ films, nowCount, soonCount }) {
 export default function Home() {
   const [tab, setTab] = useState('now') // 'now' | 'soon'
   const { cinemas, selected, error: cinemaError, reload: reloadCinemas } = useCinema()
+  const kotaCabang = [...new Set(cinemas.map((c) => c.city))]
   const cinemaId = selected?.id ?? null
   const { data, loading, error, reload, next, fromPrice, bestDeal, info, nowShowing, upcoming } = useFilms(cinemaId)
   const ranking = useRanking() // dipanggil sebelum return awal supaya urutan hook tetap
@@ -280,11 +281,16 @@ export default function Home() {
             tone="bg-tile-green"
             title={selected ? 'Bioskop pilihanmu' : 'Pilihan bioskop'}
             hint={selected ? `${selected.name}, ${selected.city}` : 'Cabang KursiKu dan bioskop sungguhan di kotamu'}
-            extra={cinemas.map((c) => (
-              <Chip key={c.id} tone="plain">
-                {c.city}
-              </Chip>
-            ))}
+            extra={
+              <>
+                {kotaCabang.slice(0, 3).map((kota) => (
+                  <Chip key={kota} tone="plain">
+                    {kota}
+                  </Chip>
+                ))}
+                {kotaCabang.length > 3 && <Chip tone="plain">+{kotaCabang.length - 3} kota</Chip>}
+              </>
+            }
           />
         </div>
       </div>

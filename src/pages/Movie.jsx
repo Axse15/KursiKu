@@ -32,7 +32,7 @@ export default function Movie() {
   const { data, loading, error, reload } = useAsync(async () => {
     const movie = unwrap(await supabase.from('movies').select('*').eq('id', id).maybeSingle())
     if (!movie) return { movie: null, showtimes: [] }
-    // semua jadwal film ini (maks ~60 baris), disaring per bioskop di sisi browser
+    // semua jadwal film ini (7 hari, di beberapa belas cabang), disaring per bioskop di sisi browser
     const showtimes = unwrap(
       await supabase
         .from('showtimes')
@@ -40,7 +40,7 @@ export default function Movie() {
         .eq('movie_id', id)
         .gte('starts_at', new Date().toISOString())
         .order('starts_at')
-        .limit(500)
+        .limit(1000)
     )
     return { movie, showtimes }
   }, [id])

@@ -6,6 +6,7 @@ import { fmtDate, fmtDayChip, fmtTime, rupiah } from '../lib/config'
 import { promoTerms } from '../lib/promo'
 import { releaseInfo } from '../lib/release'
 import { collectSaleFilms } from '../lib/saleFilms'
+import { loadShows } from '../lib/jadwal'
 import { usePromos } from '../lib/usePromos'
 import MovieCard from '../components/MovieCard'
 import PageHead from '../components/PageHead'
@@ -16,26 +17,11 @@ const WINDOW_MS = 3 * 86400000 // sama dengan beranda: 3 hari ke depan
 const DAY_FIRST = 10 // film per hari yang langsung tampil; sisanya lewat tombol
 
 // Film yang sedang diskon dalam 3 hari ke depan, dikelompokkan per hari.
-// Jadwal diambil per halaman 1000 baris (batas Supabase) supaya tidak ada film yang terlewat.
+// Jadwal diambil sebagai ringkasan per film per hari (lib/jadwal.js), jadi tidak terpotong batas 1000 baris Supabase.
 function useSaleFilms() {
   return useAsync(async () => {
     const now = Date.now()
-    const PAGE = 1000
-    const shows = []
-    for (let from = 0; from < 5 * PAGE; from += PAGE) {
-      const part = unwrap(
-        await supabase
-          .from('showtimes')
-          .select('movie_id, cinema_id, starts_at, price_regular')
-          .gte('starts_at', new Date(now).toISOString())
-          .lt('starts_at', new Date(now + WINDOW_MS).toISOString())
-          .order('starts_at')
-          .order('id')
-          .range(from, from + PAGE - 1)
-      )
-      shows.push(...part)
-      if (part.length < PAGE) break
-    }
+    const shows = await loadShows(now, now + WINDOW_MS)
     const groups = collectSaleFilms(shows, now)
     if (groups.length === 0) return { groups: [], movies: {} }
     const ids = [...new Set(groups.flatMap((g) => g.items.map((i) => i.movieId)))]

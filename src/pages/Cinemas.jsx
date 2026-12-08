@@ -6,6 +6,7 @@ import { rupiah } from '../lib/config'
 import { supabase, unwrap } from '../lib/supabase'
 import { useAsync } from '../lib/useAsync'
 import { cinemaCoords, useUserLocation } from '../lib/geo'
+import { loadShows } from '../lib/jadwal'
 import { CITIES, directionsUrl, fmtKm, haversineKm, realKey, saveRealCinema } from '../lib/nearby'
 import { useRealCinemas } from '../lib/useRealCinemas'
 import PageHead from '../components/PageHead'
@@ -28,11 +29,9 @@ function useFilmsToday() {
     const wib = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(now)
     const end = new Date(new Date(`${wib}T00:00:00+07:00`).getTime() + 864e5)
     try {
-      const rows = unwrap(
-        await supabase.from('showtimes').select('cinema_id, movie_id, starts_at').gt('starts_at', now.toISOString()).lt('starts_at', end.toISOString())
-      )
+      const rows = await loadShows(now.getTime(), end.getTime())
       const sets = {}
-      for (const r of rows || []) (sets[r.cinema_id] ||= new Set()).add(r.movie_id)
+      for (const r of rows) (sets[r.cinema_id] ||= new Set()).add(r.movie_id)
       return Object.fromEntries(Object.entries(sets).map(([k, v]) => [k, v.size]))
     } catch {
       return null
@@ -115,7 +114,16 @@ export default function Cinemas() {
     })
     return out.sort((a, b) => (a.km ?? 1e9) - (b.km ?? 1e9))
   }, [cinemas, origin, radius])
-  const otherCities = useMemo(() => [...new Set(cinemas.map((c) => c.city))].filter((c) => !origin.city || c.toLowerCase() !== origin.city.toLowerCase()).sort(), [cinemas, origin.city])
+  // kota lain yang punya cabang, dari yang terdekat (kotanya sendiri tidak ikut)
+  const otherCities = useMemo(() => {
+    const dist = (name) => {
+      const c = CITIES.find((x) => x.name.toLowerCase() === String(name).toLowerCase())
+      return c ? haversineKm(origin.lat, origin.lon, c.lat, c.lon) : 1e9
+    }
+    return [...new Set(cinemas.map((c) => c.city))]
+      .filter((c) => !origin.city || c.toLowerCase() !== origin.city.toLowerCase())
+      .sort((a, b) => dist(a) - dist(b) || a.localeCompare(b, 'id'))
+  }, [cinemas, origin])
 
   const realItems = useMemo(
     () => real.items.map((b) => ({ key: `r-${b.id}`, kind: 'real', ...b, brand: b.brand || 'Lainnya', realBrand: b.brand, band: BRAND_BAND[b.brand] || 'bg-raised' })),
@@ -289,8 +297,8 @@ export default function Cinemas() {
               Belum ada cabang KursiKu di {origin.city || 'sekitarmu'}.{' '}
               {otherCities.length > 0 && (
                 <>
-                  Cabang kami ada di{' '}
-                  {otherCities.map((c, i) => (
+                  Cabang terdekat ada di{' '}
+                  {otherCities.slice(0, 6).map((c, i) => (
                     <span key={c}>
                       {i > 0 && ', '}
                       <button type="button" onClick={() => pickCity(c)} className="font-bold text-accent-ink underline">
@@ -298,7 +306,7 @@ export default function Cinemas() {
                       </button>
                     </span>
                   ))}
-                  .
+                  {otherCities.length > 6 && <> dan {otherCities.length - 6} kota lain (pilih lewat menu Kota)</>}.
                 </>
               )}
             </p>

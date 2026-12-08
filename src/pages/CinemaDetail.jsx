@@ -16,7 +16,7 @@ import { Chip, Empty, ErrorBox, Poster, SectionTitle, Skeleton } from '../compon
 const CinemaMap = lazy(() => import('../components/CinemaMap'))
 
 // Sebagian film saja per bioskop sungguhan (sekitar 30%), dipilih tetap lewat hash supaya tiap bioskop punya daftar sendiri dan tidak berubah tiap dibuka.
-const SHARE = 30
+const SHARE = 60
 
 // Detail satu bioskop: alamat, jarak, lalu film yang tayang HANYA di bioskop ini, per tanggal.
 // Cabang KursiKu dibuka di /bioskop/:id. Bioskop sungguhan (XXI, CGV, ...) dibuka di /bioskop/lokasi/:key dan memakai

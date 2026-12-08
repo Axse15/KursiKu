@@ -17,12 +17,13 @@ export function splitByNearest(list, where, nearestId) {
   return { here, elsewhere, split: true }
 }
 
-// Nama kota tempat film tayang, tanpa duplikat: "Bandung, Surabaya"
-export function citiesOf(movieId, where, cityById) {
+// Nama kota tempat film tayang, tanpa duplikat: "Bandung, Surabaya". Lebih dari `max` kota: "Bandung, Surabaya, Medan +5 kota".
+export function citiesOf(movieId, where, cityById, max = 3) {
   const out = []
   for (const c of where[movieId] || []) {
     const city = cityById[String(c)]
     if (city && !out.includes(city)) out.push(city)
   }
-  return out.join(', ')
+  if (out.length <= max) return out.join(', ')
+  return `${out.slice(0, max).join(', ')} +${out.length - max} kota`
 }

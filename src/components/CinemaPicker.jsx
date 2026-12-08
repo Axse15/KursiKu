@@ -17,37 +17,45 @@ function Tab({ active, onClick, children }) {
   )
 }
 
+// Sampai segini cabang, pilihannya berupa deretan tab di layar lebar. Lebih banyak dari ini tab jadi berantakan, jadi hanya dropdown.
+const MAX_TABS = 6
+
 // Pemilih bioskop. Pilihannya dibagi ke semua halaman lewat CinemaProvider.
 export default function CinemaPicker({ className = '' }) {
   const { cinemas, selected, select } = useCinema()
   if (cinemas.length === 0) return null
+  const many = cinemas.length > MAX_TABS
+  // dropdown panjang lebih mudah dicari kalau urut nama kota
+  const options = many ? [...cinemas].sort((a, b) => a.city.localeCompare(b.city, 'id') || a.name.localeCompare(b.name, 'id')) : cinemas
 
   return (
     <div className={className}>
-      {/* HP: dropdown (hemat tempat). Layar lebar: deretan tab. */}
+      {/* HP (atau banyak cabang): dropdown, hemat tempat. Layar lebar dengan sedikit cabang: deretan tab. */}
       <select
         aria-label="Pilih bioskop"
         value={selected ? String(selected.id) : ''}
         onChange={(e) => select(e.target.value ? e.target.value : null)}
-        className={`${fieldCls} sm:hidden`}
+        className={`${fieldCls} ${many ? 'sm:max-w-md' : 'sm:hidden'}`}
       >
-        <option value="">Semua bioskop</option>
-        {cinemas.map((c) => (
+        <option value="">Semua bioskop{many ? ` (${cinemas.length} cabang)` : ''}</option>
+        {options.map((c) => (
           <option key={c.id} value={String(c.id)}>
-            {c.name.replace(/^KursiKu\s+/, '')} · {c.city}
+            {many ? `${c.city} · ${c.name.replace(/^KursiKu\s+/, '')}` : `${c.name.replace(/^KursiKu\s+/, '')} · ${c.city}`}
           </option>
         ))}
       </select>
-      <div role="group" aria-label="Pilih bioskop" className="hidden flex-wrap gap-2 sm:flex">
-        <Tab active={!selected} onClick={() => select(null)}>
-          Semua bioskop
-        </Tab>
-        {cinemas.map((c) => (
-          <Tab key={c.id} active={selected?.id === c.id} onClick={() => select(c.id)}>
-            {c.name.replace(/^KursiKu\s+/, '')} · {c.city}
+      {!many && (
+        <div role="group" aria-label="Pilih bioskop" className="hidden flex-wrap gap-2 sm:flex">
+          <Tab active={!selected} onClick={() => select(null)}>
+            Semua bioskop
           </Tab>
-        ))}
-      </div>
+          {cinemas.map((c) => (
+            <Tab key={c.id} active={selected?.id === c.id} onClick={() => select(c.id)}>
+              {c.name.replace(/^KursiKu\s+/, '')} · {c.city}
+            </Tab>
+          ))}
+        </div>
+      )}
       {selected && (
         <p className="mt-2 text-xs text-ink-2">
           {selected.name} · {selected.address}

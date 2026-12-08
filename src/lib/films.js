@@ -2,9 +2,10 @@ import { supabase, unwrap } from './supabase'
 import { useAsync } from './useAsync'
 import { dealPercent, dealPrice } from './deals'
 import { releaseInfo } from './release'
+import { loadShows } from './jadwal'
 
 // "Sedang tayang" = film yang punya jadwal dalam 3 hari ke depan.
-// Dibatasi 3 hari supaya jumlah barisnya kecil (batas bawaan Supabase 1000 baris per permintaan).
+// Dibatasi 3 hari supaya datanya kecil.
 const WINDOW_MS = 3 * 86400000
 
 // Kalau tidak ada satu pun jadwal (web lama tidak dibuka, jadwal 7 hari sudah habis), minta database membuat jadwal baru
@@ -29,31 +30,14 @@ export function useFilms(cinemaId = null) {
   const state = useAsync(async () => {
     const movies = unwrap(await supabase.from('movies').select('*').order('id'))
 
-    // Supabase membatasi 1000 baris per permintaan. Dengan banyak film, jadwal 3 hari bisa lebih dari itu,
-    // jadi diambil per halaman 1000 baris (maksimal 5 halaman) supaya tidak ada film yang diam-diam hilang.
-    const PAGE = 1000
-    const loadShows = async () => {
+    // Semua bioskop: ringkasan jadwal dari database (lihat lib/jadwal.js). Satu bioskop: barisnya sedikit, diambil langsung.
+    const loadAll = () => {
       const now = Date.now()
-      const out = []
-      for (let from = 0; from < 5 * PAGE; from += PAGE) {
-        let q = supabase
-          .from('showtimes')
-          .select('movie_id, cinema_id, starts_at, price_regular')
-          .gte('starts_at', new Date(now).toISOString())
-          .lt('starts_at', new Date(now + WINDOW_MS).toISOString())
-          .order('starts_at')
-          .order('id')
-          .range(from, from + PAGE - 1)
-        if (cinemaId) q = q.eq('cinema_id', cinemaId)
-        const part = unwrap(await q)
-        out.push(...part)
-        if (part.length < PAGE) break
-      }
-      return out
+      return loadShows(now, now + WINDOW_MS, cinemaId)
     }
-    let shows = await loadShows()
+    let shows = await loadAll()
     // semua bioskop kosong + sudah ada film = jadwal habis: biarkan database membuat jadwal baru, lalu muat ulang sekali
-    if (shows.length === 0 && !cinemaId && movies.length > 0 && (await healSchedule())) shows = await loadShows()
+    if (shows.length === 0 && !cinemaId && movies.length > 0 && (await healSchedule())) shows = await loadAll()
 
     // jadwal terdekat per film + bioskop mana saja yang menayangkannya
     const next = {}
