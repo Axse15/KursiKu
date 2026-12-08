@@ -60,6 +60,12 @@ const extra = await supabase.rpc('jadwal_tambahan')
 if (extra.error) console.warn(`Jadwal tambahan dilewati: ${extra.error.message}${/jadwal_tambahan/.test(extra.error.message) ? ' (jalankan supabase-v21-jadwal-film-lama.sql di SQL Editor)' : ''}`)
 else console.log(`Jadwal tambahan: ${extra.data} sesi baru untuk film yang sudah lama tayang.`)
 
+// 5. Tiap bioskop hanya menayangkan sebagian film (bukan semua). Harus dijalankan SETELAH jadwal dibuat, karena generator
+//    membuat ulang jadwal yang sudah dibuang. Perlu supabase-v22-jadwal-per-bioskop.sql. Kalau belum dijalankan, semua film tetap tayang di semua bioskop.
+const trim = await supabase.rpc('rampingkan_jadwal')
+if (trim.error) console.warn(`Penyaringan jadwal per bioskop dilewati: ${trim.error.message}${/rampingkan_jadwal/.test(trim.error.message) ? ' (jalankan supabase-v22-jadwal-per-bioskop.sql di SQL Editor)' : ''}`)
+else console.log(`Jadwal per bioskop: ${trim.data} sesi dibuang karena film itu tidak ditayangkan di bioskop tersebut.`)
+
 const nSoon = items.filter((m) => m.soon).length
 console.log(`Selesai: ${data.film_diterima} film disinkronkan (${items.length - nSoon} sedang tayang, ${nSoon} segera hadir), ${data.film_dibuang} film lama dibuang, ${data.jadwal_baru} jadwal baru dibuat.`)
 for (const m of items) console.log(` - ${m.title}${m.soon ? ` (rilis ${m.release_date})` : ''}`)
