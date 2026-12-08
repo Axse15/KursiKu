@@ -2,7 +2,7 @@ import { isPremium, sortSeats } from './seats'
 import { ROWS, COLS } from './config'
 
 // Nama kelas kursi berbeda di tiap jaringan bioskop (XXI, CGV, Cinépolis, FLIX).
-// Harga tetap dua tingkat seperti sebelumnya: baris A-E = tingkat reguler, baris F-H = tingkat premium.
+// Harga dua tingkat: baris belakang A-C = premium, baris D-H = reguler (H paling dekat layar, A paling jauh).
 // Yang berbeda adalah NAMA dan keterangannya, mengikuti kelas asli jaringan itu.
 //
 // Jaringan sebuah bioskop dikenali dari namanya (mis. "XXI Dago" -> XXI). Nama yang tidak memuat nama jaringan
@@ -11,7 +11,7 @@ import { ROWS, COLS } from './config'
 //
 // Kelas khusus TIDAK ada di semua bioskop (dipilih tetap per bioskop, lihat KHUSUS di bawah):
 //  - Paket kursi: kursi yang harus dipilih berbarengan. Berdua = Sweetbox (CGV), Couple Seat (Cinépolis),
-//    Platinum Hall / Stellar Hall (FLIX), semuanya di baris H. Berempat = Private Box (CGV), di baris H nomor 3-6.
+//    Platinum Hall / Stellar Hall (FLIX), semuanya di baris A (paling belakang). Berempat = Private Box (CGV), di baris A nomor 3-6.
 //    Tiap kursi dalam paket tetap dihitung harga premium, jadi pesanan berdua = 2 kursi dan Private Box = 4 kursi.
 //  - Studio khusus: 4DX (CGV, Studio 5) dan Junior (Cinépolis, Studio 4). Seluruh kursi di studio itu memakai nama kelasnya.
 export const CHAINS = {
@@ -112,7 +112,7 @@ const KHUSUS = {
   },
 }
 
-const BARIS_PAKET = ROWS[ROWS.length - 1] // baris paling belakang (H)
+const BARIS_PAKET = ROWS[0] // baris paling belakang (A); tingkat premium
 // kolom dipecah per lorong: pasangan tidak pernah melintasi lorong (1-2 | 3-8 | 9-10)
 const PASANGAN = [[1, 2], [3, 4], [5, 6], [7, 8], [9, 10]].filter((p) => p[1] <= COLS)
 const KOTAK = [3, 4, 5, 6]
@@ -167,7 +167,7 @@ export function studioLabel(cinema, studio) {
 // Nama tingkat untuk legenda/harga. Kalau kedua tingkat bernama sama (mis. 4DX), dibedakan dengan baris.
 export function namaTingkat(layout) {
   if (layout.reguler.name === layout.premium.name) {
-    return { reguler: `${layout.reguler.name} (baris A-E)`, premium: `${layout.premium.name} (baris F-H)` }
+    return { reguler: `${layout.reguler.name} (baris D-H)`, premium: `${layout.premium.name} (baris A-C)` }
   }
   return { reguler: layout.reguler.name, premium: layout.premium.name }
 }

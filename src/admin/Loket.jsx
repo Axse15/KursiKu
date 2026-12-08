@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { rupiah, ROWS, COLS, AISLE_AFTER } from "../lib/config";
+import { rupiah, ROWS, ROWS_FROM_SCREEN, COLS, AISLE_AFTER, PREMIUM_ROWS } from "../lib/config";
 import { call } from "../lib/admin";
 import { useAsync } from "../lib/useAsync";
 import { useAuth } from "../lib/auth";
@@ -89,7 +89,7 @@ function Legend({ layout }) {
       <li className="flex items-center gap-1.5"><span className={`${dot} border-edge bg-accent text-on-accent`}>✓</span>Dipilih</li>
       <li className="flex items-center gap-1.5"><span className={`${dot} border-line bg-raised text-faint`}>✕</span>Terjual online</li>
       <li className="flex items-center gap-1.5"><span className={`${dot} border-edge bg-tile-yellow font-bold`}>L</span>Terjual di loket</li>
-      <li className="flex items-center gap-1.5"><span className={`${dot} rounded-t-lg border-field bg-panel`}>1</span>{namaTingkat(layout).premium} (baris F-H){layout.bundles.length > 0 && `; ${layout.bundles[0].name} = paket ${layout.bundles[0].seats.length} kursi`}</li>
+      <li className="flex items-center gap-1.5"><span className={`${dot} rounded-t-lg border-field bg-panel`}>1</span>{namaTingkat(layout).premium} (baris {PREMIUM_ROWS[0]}-{PREMIUM_ROWS[PREMIUM_ROWS.length - 1]}){layout.bundles.length > 0 && `; ${layout.bundles[0].name} = paket ${layout.bundles[0].seats.length} kursi`}</li>
     </ul>
   );
 }
@@ -330,7 +330,7 @@ export default function Loket() {
                 <p className="mb-5 text-center text-[11px] font-bold tracking-widest text-muted">LAYAR</p>
                 <div className="overflow-x-auto pb-2">
                   <div className="mx-auto w-fit space-y-2">
-                    {ROWS.map((row) => (
+                    {ROWS_FROM_SCREEN.map((row) => (
                       <div key={row} className="flex items-center gap-3">
                         <span className={`w-5 text-center text-xs font-extrabold ${isPremium(row + "1") ? "text-accent-ink" : "text-muted"}`}>{row}</span>
                         {SECTIONS.map((cols, i) => (

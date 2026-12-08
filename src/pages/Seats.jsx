@@ -12,6 +12,8 @@ import {
   COLS,
   MAX_SEATS,
   ROWS,
+  ROWS_FROM_SCREEN,
+  PREMIUM_ROWS,
   cinemaLabel,
   fmtDate,
   fmtTime,
@@ -420,7 +422,7 @@ export default function Seats() {
 
             <div className="-mx-2 overflow-x-auto min-[380px]:mx-0">
               <div className="mx-auto w-fit space-y-1.5">
-                {ROWS.map((row) => (
+                {ROWS_FROM_SCREEN.map((row) => (
                   <div key={row} className="flex items-center gap-0.5 sm:gap-1">
                     <span
                       className="w-4 text-xs font-bold text-muted"
@@ -464,7 +466,7 @@ export default function Seats() {
               {pct > 0 && <s>{rupiah(showtime.price_regular)}</s>}{" "}
               {rupiah(dealPrice(showtime.price_regular, pct))} ·{" "}
               {namaTingkat(layout).premium}
-              {layout.reguler.name === layout.premium.name ? "" : " (baris F-H)"}{" "}
+              {layout.reguler.name === layout.premium.name ? "" : ` (baris ${PREMIUM_ROWS[0]}-${PREMIUM_ROWS[PREMIUM_ROWS.length - 1]})`}{" "}
               {pct > 0 && <s>{rupiah(showtime.price_premium)}</s>}{" "}
               {rupiah(dealPrice(showtime.price_premium, pct))}
             </p>

@@ -2,9 +2,12 @@
 export const ROWS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H']
 export const COLS = 10
 export const AISLE_AFTER = [2, 8] // lorong setelah kolom 2 dan kolom 8
-export const PREMIUM_ROWS = ['F', 'G', 'H']
+// Denah digambar dari layar ke belakang: H paling dekat layar, A paling jauh (seperti bioskop sungguhan).
+// Baris belakang (A-C) = tingkat premium, baris depan (D-H) = reguler.
+export const PREMIUM_ROWS = ['A', 'B', 'C']
+export const ROWS_FROM_SCREEN = [...ROWS].reverse() // urutan tampil: dari yang paling dekat layar
 export const MAX_SEATS = 6
-export const IDEAL_ROW_INDEX = 4 // baris E: posisi favorit penonton
+export const IDEAL_ROW_INDEX = 3 // baris D (kelima dari layar, tengah-agak-belakang): posisi favorit penonton
 
 export const rupiah = (n) =>
   new Intl.NumberFormat('id-ID', {
