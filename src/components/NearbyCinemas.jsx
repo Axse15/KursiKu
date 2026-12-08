@@ -85,47 +85,60 @@ function RealList({ lat, lon, onPickReal, pickedId, canShow }) {
   const items = all.slice(0, SHOW)
   return (
     <div>
-      <p className="font-medium">
-        📍 Bioskop terdekat dari lokasimu <span className="font-normal text-muted">(dalam {state.radius} km)</span>
-      </p>
-      <ol className="mt-2 divide-y divide-line">
-        {items.map((b) => (
-          <li key={b.id} className="flex items-start justify-between gap-3 py-2">
-            <div className="min-w-0">
-              <p className="flex flex-wrap items-center gap-x-2">
-                <span className="font-medium">{b.name}</span>
-                <CinemaTags brand={b.brand} formats={b.formats} />
-              </p>
-              {b.address && <p className="text-xs text-muted">{b.address}</p>}
-              <div className="flex flex-wrap items-center gap-x-4">
-                {onPickReal && (
-                  <button
-                    type="button"
-                    onClick={() => onPickReal(b)}
-                    aria-pressed={pickedId === b.id}
-                    className={`my-1 inline-flex min-h-11 items-center rounded-xl border-2 border-edge px-3 text-xs font-bold shadow-nb ${
-                      pickedId === b.id ? 'bg-ink text-page' : 'bg-accent text-on-accent'
-                    }`}
-                  >
-                    {pickedId === b.id ? '✓ Dipilih' : 'Lihat jadwal & pesan'}
-                  </button>
-                )}
+      <p className="font-bold">{onPickReal ? 'Pilih bioskop untuk melihat jadwal dan memesan' : 'Bioskop terdekat'}</p>
+      <p className="text-xs text-muted">📍 Terdekat dari lokasimu, dalam {state.radius} km</p>
+      <ul className="mt-3 space-y-2">
+        {items.map((b) => {
+          const picked = pickedId === b.id
+          return (
+            <li
+              key={b.id}
+              className={`flex items-stretch gap-3 rounded-xl border-2 p-3 transition-colors ${
+                picked ? 'border-edge bg-tile-yellow' : 'border-line bg-panel hover:border-edge'
+              }`}
+            >
+              <button
+                type="button"
+                onClick={() => onPickReal && onPickReal(b)}
+                aria-pressed={picked}
+                aria-label={`${picked ? 'Terpilih' : 'Pilih'}: ${b.name}, ${fmtKm(b.km)}`}
+                disabled={!onPickReal}
+                className="flex min-h-11 min-w-0 flex-1 items-start gap-3 text-left"
+              >
+                <span
+                  aria-hidden="true"
+                  className={`mt-0.5 grid size-5 shrink-0 place-items-center rounded-full border-2 text-[11px] font-bold ${
+                    picked ? 'border-edge bg-ink text-page' : 'border-field bg-panel'
+                  }`}
+                >
+                  {picked ? '✓' : ''}
+                </span>
+                <span className="min-w-0">
+                  <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <span className="font-bold leading-tight">{b.name}</span>
+                    <CinemaTags brand={b.brand} formats={b.formats} />
+                  </span>
+                  {b.address && <span className="mt-1 block truncate text-xs text-muted">{b.address}</span>}
+                </span>
+              </button>
+              <div className="flex shrink-0 flex-col items-end justify-between">
+                <span className="tnum font-bold text-accent-ink">{fmtKm(b.km)}</span>
                 <a
                   href={directionsUrl(b)}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex min-h-11 items-center text-xs text-accent-ink underline"
+                  aria-label={`Rute ke ${b.name} di Google Maps`}
+                  className="inline-flex min-h-8 items-center text-xs text-accent-ink underline"
                 >
-                  Rute di Google Maps
+                  Rute
                 </a>
               </div>
-            </div>
-            <p className="tnum shrink-0 pt-0.5 font-semibold text-accent-ink">{fmtKm(b.km)}</p>
-          </li>
-        ))}
-      </ol>
+            </li>
+          )
+        })}
+      </ul>
       {all.length > SHOW && (
-        <Link to="/bioskop" className="inline-flex min-h-11 items-center text-accent-ink underline">
+        <Link to="/bioskop" className="mt-2 inline-flex min-h-11 items-center text-sm text-accent-ink underline">
           Lihat semua {all.length} bioskop
         </Link>
       )}
@@ -135,7 +148,7 @@ function RealList({ lat, lon, onPickReal, pickedId, canShow }) {
 
 // geo = hasil useUserLocation; nearest = { cinema, km } cabang KursiKu terdekat (untuk pesan tiket)
 export default function NearbyCinemas({ geo, nearest, onPick, onPickReal, pickedId, canShow }) {
-  const box = 'mb-4 nb-card p-4 text-sm'
+  const box = 'mb-4 rounded-2xl border-2 border-line bg-raised/60 p-3 text-sm sm:p-4' // panel datar: kartu di dalam kartu terlalu ramai
   const note = 'rounded-xl bg-raised px-3 py-2.5 text-sm leading-relaxed' // keadaan sebelum lokasi diketahui: cukup satu catatan kecil
   const link = 'inline py-1 font-bold text-accent-ink underline'
 
@@ -173,28 +186,28 @@ export default function NearbyCinemas({ geo, nearest, onPick, onPickReal, picked
     <div className={`${box} space-y-3`}>
       <RealList lat={lat} lon={lon} onPickReal={onPickReal} pickedId={pickedId} canShow={canShow} />
 
-      <div className="border-t border-line pt-3">
-        <p className="text-muted">
-          Jadwal dan tiket CGV/XXI asli tidak tersedia di sini. Kalau kamu memilih bioskop di daftar, jadwal dan harganya
-          mengikuti cabang KursiKu terdekat, dan tiketnya diterbitkan KursiKu.
+      <div className="space-y-1 border-t border-line pt-3 text-xs leading-relaxed text-muted">
+        <p>
+          Jadwal dan harga mengikuti cabang KursiKu terdekat
+          {nearest && (
+            <>
+              {' '}
+              (<strong className="text-ink-2">{nearest.cinema.name}</strong>, {fmtKm(nearest.km)}
+              {nearest.km > 100 && ', belum ada cabang di kotamu'})
+            </>
+          )}
+          . Tiket diterbitkan KursiKu, bukan oleh CGV atau XXI asli.
         </p>
         {nearest && (
-          <p className="mt-2">
-            Cabang KursiKu terdekat: <strong>{nearest.cinema.name}</strong> · {fmtKm(nearest.km)}
-            {nearest.km > 100 && <span className="text-muted"> (belum ada cabang di kotamu)</span>}
-          </p>
-        )}
-        {nearest && (
-          <button type="button" onClick={onPick} className="inline-flex min-h-11 items-center text-accent-ink underline">
+          <button type="button" onClick={onPick} className="inline-flex min-h-11 items-center text-sm font-semibold text-accent-ink underline">
             Tampilkan hanya jadwal {nearest.cinema.name}
           </button>
         )}
+        <p className="text-[11px] text-faint">
+          Data bioskop © kontributor OpenStreetMap. Lokasimu (dibulatkan) dikirim ke server peta hanya untuk pencarian ini
+          dan tidak disimpan KursiKu.
+        </p>
       </div>
-
-      <p className="text-xs text-muted">
-        Data bioskop: © kontributor OpenStreetMap. Lokasimu (dibulatkan) dikirim ke server peta hanya untuk
-        pencarian ini dan tidak disimpan KursiKu.
-      </p>
     </div>
   )
 }
