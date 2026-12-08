@@ -2,7 +2,6 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useFilms } from '../lib/films'
 import { useCinema } from '../lib/cinema'
-import { ageOf } from '../lib/age'
 import { fmtReleaseLong, fmtReleaseShort, untilLabel } from '../lib/release'
 import FilmTabs from '../components/FilmTabs'
 import MovieCard from '../components/MovieCard'
@@ -116,10 +115,6 @@ export default function ComingSoon() {
               ))}
             </ul>
             <MoreButton shown={Math.min(reveal.count, shown.length)} total={shown.length} onMore={reveal.more} />
-            <p className="mt-6 text-xs text-muted">
-              {upcoming.filter((m) => ageOf(m)).length > 0 && 'Penanda usia adalah perkiraan, bukan klasifikasi resmi LSF. '}
-              Tanggal rilis mengikuti data TMDB untuk Indonesia.
-            </p>
           </section>
         </>
       )}
