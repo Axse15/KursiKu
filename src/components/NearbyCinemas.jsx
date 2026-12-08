@@ -186,27 +186,15 @@ export default function NearbyCinemas({ geo, nearest, onPick, onPickReal, picked
     <div className={`${box} space-y-3`}>
       <RealList lat={lat} lon={lon} onPickReal={onPickReal} pickedId={pickedId} canShow={canShow} />
 
-      <div className="space-y-1 border-t border-line pt-3 text-xs leading-relaxed text-muted">
-        <p>
-          Jadwal dan harga mengikuti cabang KursiKu terdekat
-          {nearest && (
-            <>
-              {' '}
-              (<strong className="text-ink-2">{nearest.cinema.name}</strong>, {fmtKm(nearest.km)}
-              {nearest.km > 100 && ', belum ada cabang di kotamu'})
-            </>
-          )}
-          . Tiket diterbitkan KursiKu, bukan oleh CGV atau XXI asli.
-        </p>
-        {nearest && (
+      <div className="flex flex-wrap items-center justify-between gap-x-4 border-t border-line pt-2">
+        {nearest ? (
           <button type="button" onClick={onPick} className="inline-flex min-h-11 items-center text-sm font-semibold text-accent-ink underline">
             Tampilkan hanya jadwal {nearest.cinema.name}
           </button>
+        ) : (
+          <span />
         )}
-        <p className="text-[11px] text-faint">
-          Data bioskop © kontributor OpenStreetMap. Lokasimu (dibulatkan) dikirim ke server peta hanya untuk pencarian ini
-          dan tidak disimpan KursiKu.
-        </p>
+        <span className="text-[11px] text-faint">© OpenStreetMap</span>
       </div>
     </div>
   )
