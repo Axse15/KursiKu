@@ -9,7 +9,7 @@ import { dealPercent, dealPrice } from '../lib/deals'
 import { cinemaCoords, rankCinemas, useUserLocation } from '../lib/geo'
 import { SHARE_REAL, fmtKm, hash100, haversineKm, realKey, saveRealCinema } from '../lib/nearby'
 import { fmtReleaseLong, releaseInfo, untilLabel } from '../lib/release'
-import { ageNote, ageOf } from '../lib/age'
+import { ageOf } from '../lib/age'
 import { useAuth } from '../lib/auth'
 import { useProfile } from '../lib/profile'
 import CinemaPicker from '../components/CinemaPicker'
@@ -395,9 +395,6 @@ function FilmFacts({ movie, age }) {
                 <span className="block text-lg font-extrabold leading-tight">{age.long}</span>
                 <span className="block text-sm text-ink-2">Penonton di bawah batas ini sebaiknya tidak menonton.</span>
               </span>
-            </p>
-            <p className="mt-3 text-xs text-ink-2">
-              {ageNote(age)} Klasifikasi resmi di Indonesia ditentukan Lembaga Sensor Film (LSF).
             </p>
           </>
         ) : (
