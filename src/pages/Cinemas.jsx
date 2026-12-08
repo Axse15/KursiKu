@@ -6,7 +6,7 @@ import { rupiah } from '../lib/config'
 import { supabase, unwrap } from '../lib/supabase'
 import { useAsync } from '../lib/useAsync'
 import { cinemaCoords, useUserLocation } from '../lib/geo'
-import { BRAND_SITES, CITIES, directionsUrl, fmtKm, haversineKm, realKey, saveRealCinema } from '../lib/nearby'
+import { CITIES, directionsUrl, fmtKm, haversineKm, realKey, saveRealCinema } from '../lib/nearby'
 import { useRealCinemas } from '../lib/useRealCinemas'
 import PageHead from '../components/PageHead'
 import CinemaTags from '../components/CinemaTags'
@@ -400,7 +400,6 @@ function KursikuCard({ it, n, selected, focus, nearest, onChoose, onMap }) {
 }
 
 function RealCard({ it, focus, onChoose, onMap }) {
-  const site = it.website || BRAND_SITES[it.realBrand]
   return (
     <li className={`nb-card flex overflow-hidden ${focus ? 'ring-4 ring-accent' : ''}`}>
       <Band band={it.band}>{it.realBrand ? <span className="text-sm [overflow-wrap:anywhere]">{it.realBrand}</span> : <span className="text-2xl">?</span>}</Band>
@@ -429,11 +428,6 @@ function RealCard({ it, focus, onChoose, onMap }) {
           <a href={directionsUrl(it)} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center text-accent-ink underline">
             Rute
           </a>
-          {site && (
-            <a href={site} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center text-accent-ink underline">
-              Situs resmi
-            </a>
-          )}
         </div>
       </div>
     </li>

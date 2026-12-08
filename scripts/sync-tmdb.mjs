@@ -66,6 +66,12 @@ const trim = await supabase.rpc('rampingkan_jadwal')
 if (trim.error) console.warn(`Penyaringan jadwal per bioskop dilewati: ${trim.error.message}${/rampingkan_jadwal/.test(trim.error.message) ? ' (jalankan supabase-v22-jadwal-per-bioskop.sql di SQL Editor)' : ''}`)
 else console.log(`Jadwal per bioskop: ${trim.data} sesi dibuang karena film itu tidak ditayangkan di bioskop tersebut.`)
 
+// 6. Lengkapi sesi: 5 jam tayang per hari dan studio sampai Studio 5. Hanya menambah sesi untuk film yang memang tayang di bioskop itu.
+//    Perlu supabase-v23-sesi-lengkap.sql. Kalau belum dijalankan, jadwal tetap berjalan dengan 3 sesi per hari.
+const fill = await supabase.rpc('lengkapi_jadwal')
+if (fill.error) console.warn(`Penambahan sesi dilewati: ${fill.error.message}${/lengkapi_jadwal/.test(fill.error.message) ? ' (jalankan supabase-v23-sesi-lengkap.sql di SQL Editor)' : ''}`)
+else console.log(`Sesi lengkap: ${fill.data} sesi ditambahkan.`)
+
 const nSoon = items.filter((m) => m.soon).length
 console.log(`Selesai: ${data.film_diterima} film disinkronkan (${items.length - nSoon} sedang tayang, ${nSoon} segera hadir), ${data.film_dibuang} film lama dibuang, ${data.jadwal_baru} jadwal baru dibuat.`)
 for (const m of items) console.log(` - ${m.title}${m.soon ? ` (rilis ${m.release_date})` : ''}`)

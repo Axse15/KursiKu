@@ -4,7 +4,7 @@ import { supabase, unwrap } from '../lib/supabase'
 import { useAsync } from '../lib/useAsync'
 import { useCinema } from '../lib/cinema'
 import { cinemaCoords, useUserLocation } from '../lib/geo'
-import { BRAND_SITES, directionsUrl, fmtKm, hash100, haversineKm, loadRealCinema } from '../lib/nearby'
+import { directionsUrl, fmtKm, hash100, haversineKm, loadRealCinema } from '../lib/nearby'
 import { dayKey, fmtDayChip, fmtTime, rupiah } from '../lib/config'
 import { dealPercent, dealPrice } from '../lib/deals'
 import { ageOf } from '../lib/age'
@@ -90,8 +90,8 @@ export default function CinemaDetail({ real = false }) {
     const byMovie = new Map()
     for (const s of showtimes) {
       if (dayKey(s.starts_at) !== activeDay) continue
-      if (!byMovie.has(s.movie_id)) byMovie.set(s.movie_id, { movie: s.movies, studios: {} })
-      ;(byMovie.get(s.movie_id).studios[s.studio || 'Reguler'] ||= []).push(s)
+      if (!byMovie.has(s.movie_id)) byMovie.set(s.movie_id, { movie: s.movies, times: [] })
+      byMovie.get(s.movie_id).times.push(s)
     }
     return [...byMovie.values()].sort((a, b) => a.movie.title.localeCompare(b.movie.title, 'id'))
   }, [showtimes, activeDay])
@@ -126,7 +126,6 @@ export default function CinemaDetail({ real = false }) {
   }
 
   const studios = real ? ['Reguler', 'Premium'] : Array.isArray(cinema.formats) && cinema.formats.length ? cinema.formats : ['Reguler', 'Premium']
-  const site = real ? stub.website || BRAND_SITES[stub.brand] : null
   const km = geo.status === 'ok' && pos ? haversineKm(geo.lat, geo.lon, pos.lat, pos.lon) : null
 
   return (
@@ -183,11 +182,6 @@ export default function CinemaDetail({ real = false }) {
                 Rute di Google Maps
               </a>
             )}
-            {site && (
-              <a href={site} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center text-sm font-bold text-accent-ink underline">
-                Situs resmi
-              </a>
-            )}
           </p>
         </div>
       </section>
@@ -238,7 +232,7 @@ export default function CinemaDetail({ real = false }) {
             </p>
 
             <ul className="space-y-4">
-              {films.map(({ movie, studios: byStudio }) => (
+              {films.map(({ movie, times }) => (
                 <li key={movie.id} className="nb-card flex gap-4 p-4 sm:gap-5 sm:p-5">
                   <Link to={`/film/${movie.id}`} className="shrink-0" aria-label={`Detail film ${movie.title}`}>
                     <Poster movie={movie} showMeta={false} className="aspect-[2/3] w-20 rounded-xl sm:w-28" />
@@ -255,30 +249,25 @@ export default function CinemaDetail({ real = false }) {
                       </span>
                       <AgeBadge age={ageOf(movie)} />
                     </p>
-                    <div className="mt-3 space-y-3">
-                      {Object.entries(byStudio).map(([studio, items]) => (
-                        <div key={studio}>
-                          <p className="text-xs font-bold uppercase tracking-wide text-muted">{studio}</p>
-                          <ul className="mt-1.5 flex flex-wrap gap-2.5">
-                            {items.map((s) => {
-                              const pct = dealPercent(movie.id, s.starts_at)
-                              return (
-                                <li key={s.id}>
-                                  <Link
-                                    to={`/pilih-kursi/${s.id}`}
-                                    className="nb-lift block min-h-11 min-w-[5.5rem] rounded-xl border-2 border-edge bg-panel px-3 py-2 text-center shadow-nb"
-                                  >
-                                    <span className="tnum block text-lg font-semibold">{fmtTime(s.starts_at)}</span>
-                                    {pct > 0 && <span className="block text-xs text-faint line-through">{rupiah(s.price_regular)}</span>}
-                                    <span className={`tnum block text-xs ${pct > 0 ? 'font-semibold text-accent-ink' : 'text-muted'}`}>{rupiah(dealPrice(s.price_regular, pct))}</span>
-                                  </Link>
-                                </li>
-                              )
-                            })}
-                          </ul>
-                        </div>
-                      ))}
-                    </div>
+                    {/* semua jam tayang berderet ke samping, tiap kotak memuat jam, studio, dan harga */}
+                    <ul className="mt-3 flex flex-wrap gap-2.5">
+                      {times.map((s) => {
+                        const pct = dealPercent(movie.id, s.starts_at)
+                        return (
+                          <li key={s.id}>
+                            <Link
+                              to={`/pilih-kursi/${s.id}`}
+                              className="nb-lift block min-h-11 min-w-[5.5rem] rounded-xl border-2 border-edge bg-panel px-3 py-2 text-center shadow-nb"
+                            >
+                              <span className="tnum block text-lg font-semibold">{fmtTime(s.starts_at)}</span>
+                              <span className="block text-xs font-bold text-ink-2">{s.studio || 'Reguler'}</span>
+                              {pct > 0 && <span className="block text-xs text-faint line-through">{rupiah(s.price_regular)}</span>}
+                              <span className={`tnum block text-xs ${pct > 0 ? 'font-semibold text-accent-ink' : 'text-muted'}`}>{rupiah(dealPrice(s.price_regular, pct))}</span>
+                            </Link>
+                          </li>
+                        )
+                      })}
+                    </ul>
                   </div>
                 </li>
               ))}
