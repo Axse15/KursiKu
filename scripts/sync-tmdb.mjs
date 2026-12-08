@@ -72,6 +72,12 @@ const fill = await supabase.rpc('lengkapi_jadwal')
 if (fill.error) console.warn(`Penambahan sesi dilewati: ${fill.error.message}${/lengkapi_jadwal/.test(fill.error.message) ? ' (jalankan supabase-v23-sesi-lengkap.sql di SQL Editor)' : ''}`)
 else console.log(`Sesi lengkap: ${fill.data} sesi ditambahkan.`)
 
+// 7. Variasikan sesi: tiap film hanya punya 2-4 sesi per hari (jam dan studio berbeda-beda), bukan semua jam. Harus SETELAH langkah 6.
+//    Perlu supabase-v24-sesi-bervariasi.sql. Sesi yang sudah punya pesanan tidak pernah dihapus.
+const vary = await supabase.rpc('variasikan_sesi')
+if (vary.error) console.warn(`Variasi sesi dilewati: ${vary.error.message}${/variasikan_sesi/.test(vary.error.message) ? ' (jalankan supabase-v24-sesi-bervariasi.sql di SQL Editor)' : ''}`)
+else console.log(`Variasi sesi: ${vary.data} sesi dibuang supaya jadwal tidak seragam.`)
+
 const nSoon = items.filter((m) => m.soon).length
 console.log(`Selesai: ${data.film_diterima} film disinkronkan (${items.length - nSoon} sedang tayang, ${nSoon} segera hadir), ${data.film_dibuang} film lama dibuang, ${data.jadwal_baru} jadwal baru dibuat.`)
 for (const m of items) console.log(` - ${m.title}${m.soon ? ` (rilis ${m.release_date})` : ''}`)
