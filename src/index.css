@@ -212,6 +212,49 @@ h3 {
   }
 }
 
+/* Scrollbar halaman: ramping, membulat, warnanya mengikuti tema, dan berubah warna saat disorot atau diseret */
+::-webkit-scrollbar {
+  width: 12px;
+  height: 12px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--color-line-strong);
+  border: 3px solid transparent;
+  border-radius: 999px;
+  background-clip: padding-box;
+  transition: background-color 0.2s ease;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--color-accent-ink);
+  background-clip: padding-box;
+}
+::-webkit-scrollbar-thumb:active {
+  background: var(--color-accent);
+  background-clip: padding-box;
+}
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+/* Firefox tidak mengenal ::-webkit-scrollbar */
+@supports not selector(::-webkit-scrollbar) {
+  html {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-line-strong) transparent;
+  }
+}
+
+/* Garis kemajuan gulir di tepi atas layar (ScrollProgress.jsx): memanjang mengikuti seberapa jauh halaman digulir */
+.scroll-progress {
+  background: linear-gradient(90deg, var(--color-accent), var(--color-accent-ink));
+  border-radius: 0 999px 999px 0;
+  box-shadow: 0 0 10px color-mix(in srgb, var(--color-accent) 65%, transparent);
+  transition: opacity 0.25s ease;
+  will-change: transform;
+}
+
 /* Deretan poster yang digeser ke samping (beranda): berhenti pas di tiap kartu, scrollbar tipis */
 .rail {
   scroll-snap-type: x proximity;

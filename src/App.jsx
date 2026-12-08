@@ -31,6 +31,7 @@ import Register from "./pages/Register";
 import LupaSandi from "./pages/LupaSandi";
 import AturSandi from "./pages/AturSandi";
 import Terlaris from "./pages/Terlaris";
+import ScrollProgress from "./components/ScrollProgress";
 
 // Panel admin dimuat hanya saat dibuka, supaya pembeli biasa tidak ikut mengunduh kodenya.
 const AdminApp = lazy(() => import("./admin/AdminApp"));
@@ -164,6 +165,7 @@ function Layout({ children }) {
 
   return (
     <div className="flex min-h-screen flex-col">
+      <ScrollProgress />
       <header className="z-30 border-b-2 border-edge bg-page/95 backdrop-blur-md lg:sticky lg:top-0 print:hidden">
         <div className={`mx-auto ${width} px-4 py-2.5`}>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2 md:flex-nowrap lg:gap-x-5">
