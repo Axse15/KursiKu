@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useState } from "react";
+import { Suspense, lazy, useEffect } from "react";
 import { Link, Navigate, Route, Routes, useLocation, useNavigationType } from "react-router-dom";
 import { isConfigured } from "./lib/supabase";
 import { Empty, Skeleton, btnPrimary } from "./components/ui";
@@ -32,29 +32,12 @@ import LupaSandi from "./pages/LupaSandi";
 import AturSandi from "./pages/AturSandi";
 import Terlaris from "./pages/Terlaris";
 import ScrollProgress from "./components/ScrollProgress";
+import Footer from "./components/Footer";
+import { SITE } from "./lib/site";
+import Info from "./pages/Info";
 
 // Panel admin dimuat hanya saat dibuka, supaya pembeli biasa tidak ikut mengunduh kodenya.
 const AdminApp = lazy(() => import("./admin/AdminApp"));
-
-// Atribusi wajib dari TMDB. Taruh logo resmi TMDB di public/tmdb-logo.svg (kalau belum ada, logo disembunyikan).
-function TmdbCredit() {
-  const [noLogo, setNoLogo] = useState(false);
-  return (
-    <p className="mt-2 flex flex-wrap items-center justify-center gap-2">
-      {!noLogo && (
-        <img
-          src="/tmdb-logo.svg"
-          alt="TMDB"
-          className="h-3"
-          onError={() => setNoLogo(true)}
-        />
-      )}
-      <span>
-        This product uses the TMDB API but is not endorsed or certified by TMDB.
-      </span>
-    </p>
-  );
-}
 
 // Menu utama: 5 pintu saja. Riwayat & Profil ada di menu akun (kanan atas), Coming soon ada di dalam halaman Film.
 // related = halaman lain yang tetap dianggap "bagian dari" menu ini (hanya untuk warna, bukan untuk aria-current).
@@ -225,11 +208,14 @@ function Layout({ children }) {
       </header>
 
       <main
-        className={`mx-auto w-full ${width} flex-1 px-4 py-6 sm:py-8 ${inFlow ? "" : "pb-28 lg:pb-10"}`}
+        className={`mx-auto w-full ${width} flex-1 px-4 py-6 sm:py-8`}
       >
         <BackButton />
         {children}
       </main>
+
+      {/* halaman alur pesan (kursi, bayar, tiket) dibiarkan fokus: tanpa footer */}
+      {!inFlow && <Footer />}
 
       {!inFlow && (
         <nav
@@ -383,6 +369,11 @@ export default function App() {
                 <Route path="/sedang-tayang" element={<NowShowing />} />
                 <Route path="/segera-hadir" element={<ComingSoon />} />
                 <Route path="/cari" element={<SearchPage />} />
+                <Route path="/tentang" element={<Info page="tentang" />} />
+                <Route path="/faq" element={<Info page="faq" />} />
+                <Route path="/syarat" element={<Info page="syarat" />} />
+                <Route path="/privasi" element={<Info page="privasi" />} />
+                {SITE.email && <Route path="/kontak" element={<Info page="kontak" />} />}
                 <Route
                   path="/terdekat"
                   element={<Navigate to="/bioskop" replace />}
