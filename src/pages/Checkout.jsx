@@ -163,6 +163,16 @@ export default function Checkout() {
       setPromoMsg({ ok: false, text: refused })
       return
     }
+    // Kuota total (supabase-v26-kuota-promo.sql). Fungsinya belum ada -> dilewati; server tetap menjaga saat bayar.
+    if (data?.quota != null) {
+      const left = await supabase.rpc('promo_sisa')
+      const row = left.data?.find?.((r) => r.code === code)
+      if (row && row.sisa <= 0) {
+        setPromo(null)
+        setPromoMsg({ ok: false, text: 'Kuota kode ini sudah habis.' })
+        return
+      }
+    }
     const res = applyPromo(data, ctx)
     if (!res.ok) {
       setPromo(null)
@@ -236,15 +246,16 @@ export default function Checkout() {
     if (insertError) {
       setPaying(false)
       if (insertError.code === '23505') setConflict(true) // unique violation
-      else if (/promo_used|promo_closed/.test(insertError.message || '')) {
+      else if (/promo_used|promo_closed|promo_quota/.test(insertError.message || '')) {
         // dijaga database: kode sudah terpakai (mis. di tab lain) atau harinya sudah lewat. Tidak ada kursi yang tersimpan.
         const used = /promo_used/.test(insertError.message)
+        const habis = /promo_quota/.test(insertError.message)
         setPromo(null)
         setPromoMsg(null)
         setPromoInput('')
         setStep('form') // total berubah: kembali ke langkah isi data
         setFormError(
-          (used ? 'Promo ini sudah pernah kamu pakai.' : 'Promo ini sudah tidak berlaku hari ini.') +
+          (used ? 'Promo ini sudah pernah kamu pakai.' : habis ? 'Kuota promo ini baru saja habis.' : 'Promo ini sudah tidak berlaku hari ini.') +
             ' Total dikembalikan ke harga normal. Periksa lagi lalu bayar.'
         )
       } else if (/points_insufficient|points_login/.test(insertError.message || '')) {

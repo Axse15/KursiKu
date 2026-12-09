@@ -2,6 +2,7 @@
 //   soon = belum rilis (Segera hadir)   new = rilis dalam NEW_DAYS hari terakhir (Baru rilis)   now = sudah lama tayang
 // Murni (tanpa jaringan) supaya mudah diuji.
 export const NEW_DAYS = 14
+export const END_DAYS = 150 // masa tayang normal sejak rilis (lihat supabase-v21/v27); film hits diperpanjang sampai 14 hari lagi
 const DAY = 864e5
 
 export const todayWib = (now = new Date()) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(now)
@@ -25,3 +26,11 @@ const fmt = (date, opts) => new Intl.DateTimeFormat('id-ID', { ...opts, timeZone
 export const fmtReleaseShort = (date) => fmt(date, { day: 'numeric', month: 'short' }) // "23 Okt"
 export const fmtReleaseLong = (date) => fmt(date, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
 export const untilLabel = (days) => (days === 1 ? 'Besok' : `${days} hari lagi`)
+
+// Film yang sudah selesai tayang: sudah lama rilis dan tidak punya jadwal sama sekali. Halamannya diperlakukan seperti sudah dihapus.
+// Syarat "lama rilis" mencegah film baru yang jadwalnya belum terbit ikut tertutup.
+export function isEnded(movie, hasShows, now = new Date()) {
+  if (hasShows) return false
+  const r = releaseInfo(movie, now)
+  return r.status === 'now' && r.date != null && r.days > END_DAYS
+}

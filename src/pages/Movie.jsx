@@ -8,7 +8,7 @@ import { studioLabel } from '../lib/kursi'
 import { dealPercent, dealPrice } from '../lib/deals'
 import { cinemaCoords, rankCinemas, useUserLocation } from '../lib/geo'
 import { SHARE_REAL, fmtKm, hash100, haversineKm, realKey, saveRealCinema } from '../lib/nearby'
-import { fmtReleaseLong, releaseInfo, untilLabel } from '../lib/release'
+import { fmtReleaseLong, isEnded, releaseInfo, untilLabel } from '../lib/release'
 import { ageOf } from '../lib/age'
 import { useAuth } from '../lib/auth'
 import { useProfile } from '../lib/profile'
@@ -60,7 +60,7 @@ export default function Movie() {
       </div>
     )
   }
-  if (!data.movie) {
+  if (!data.movie || isEnded(data.movie, data.showtimes.length > 0)) {
     return (
       <Empty title="Film tidak ditemukan">
         <Link to="/" className="font-semibold text-accent-ink underline">Kembali ke beranda</Link>

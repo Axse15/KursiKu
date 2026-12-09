@@ -121,7 +121,9 @@ export default function Promo() {
                     <span>
                       Kode: <span className="rounded-md border border-dashed border-accent-ink bg-raised px-2 py-1 font-semibold tracking-wider text-ink">{p.code}</span>
                     </span>
-                    <span className="text-xs text-faint">Sekali pakai</span>
+                    <span className="text-xs text-faint">
+                      {p.quota != null ? `Sisa ${p.sisa} dari ${p.quota} · sekali per akun` : 'Sekali pakai'}
+                    </span>
                   </p>
                 </div>
               </li>

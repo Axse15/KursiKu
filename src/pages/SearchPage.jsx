@@ -2,7 +2,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { useCinema } from '../lib/cinema'
 import { useFilms } from '../lib/films'
 import { fmtDayChip, fmtWhen, rupiah } from '../lib/config'
-import { fmtReleaseShort, untilLabel } from '../lib/release'
+import { fmtReleaseShort, isEnded, untilLabel } from '../lib/release'
 import { searchAll } from '../lib/search'
 import MovieCard from '../components/MovieCard'
 import PageHead from '../components/PageHead'
@@ -30,7 +30,8 @@ export default function SearchPage() {
     )
   }
 
-  const res = searchAll(q, data.movies, cinemas)
+  // film yang sudah selesai tayang tidak muncul lagi (halamannya juga sudah ditutup)
+  const res = searchAll(q, data.movies.filter((m) => !isEnded(m, Boolean(next[m.id]))), cinemas)
   const total = res.films.length + res.cinemas.length + res.cities.length
 
   return (

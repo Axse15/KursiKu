@@ -50,6 +50,7 @@ const MESSAGES = {
   admin_self: "Kamu tidak bisa mencabut akses admin akunmu sendiri.",
   promo_exists: "Kode promo itu sudah ada. Pakai kode lain.",
   promo_not_found: "Promo tidak ditemukan.",
+  promo_quota: "Kuota promo ini sudah habis.",
   promo_used:
     "Promo ini sudah pernah dipakai pembeli, jadi tidak bisa dihapus. Nonaktifkan saja.",
   movie_not_found: "Film tidak ditemukan.",

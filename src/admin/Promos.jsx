@@ -37,6 +37,7 @@ const blank = {
   weekdays: [],
   valid_until: "",
   month_days: [],
+  quota: "",
   daily_chance: "40",
   active: true,
 };
@@ -121,6 +122,7 @@ function PromoForm({ promo, onClose, onSaved }) {
           weekdays: promo.weekdays || [],
           valid_until: promo.valid_until || "",
           month_days: monthDaysOf(promo),
+          quota: promo.quota ?? "",
           daily_chance: String(promo.daily_chance),
         }
       : blank,
@@ -161,6 +163,15 @@ function PromoForm({ promo, onClose, onSaved }) {
           await call("admin_set_promo_month_days", { p_code: p.code, p_days: days });
         } catch (err) {
           throw new Error(`Promo tersimpan, tapi pengaturan tanggal gagal: ${err.message} (sudah menjalankan supabase-v19-kalender-promo.sql?)`);
+        }
+      }
+      // kuota total disimpan lewat fungsi terpisah (supabase-v26-kuota-promo.sql)
+      const quota = f.quota === "" ? null : Number(f.quota);
+      if (quota !== null || promo?.quota != null) {
+        try {
+          await call("admin_set_promo_quota", { p_code: p.code, p_quota: quota });
+        } catch (err) {
+          throw new Error(`Promo tersimpan, tapi kuota gagal: ${err.message} (sudah menjalankan supabase-v26-kuota-promo.sql?)`);
         }
       }
       onSaved(
@@ -276,6 +287,21 @@ function PromoForm({ promo, onClose, onSaved }) {
             className={inputCls}
           />
         </Field>
+        <Field
+          label="Kuota pemakaian"
+          hint="Total pesanan yang boleh memakai kode ini, dari semua akun. Kosongkan kalau tanpa batas. Tetap sekali per akun."
+        >
+          <input
+            type="number"
+            min="1"
+            max="100000"
+            inputMode="numeric"
+            value={f.quota}
+            onChange={set("quota")}
+            placeholder="Tanpa batas"
+            className={inputCls}
+          />
+        </Field>
         <MonthCalendar
           value={f.month_days}
           onChange={(v) => setF((x) => ({ ...x, month_days: v }))}
@@ -348,14 +374,26 @@ function PromoForm({ promo, onClose, onSaved }) {
 
 export default function Promos() {
   const { data, loading, error, reload } = useAsync(async () => {
-    const rows = await call("admin_promos");
+    let rows = await call("admin_promos");
     try {
       const { data: extra } = await supabase.from("promos").select("code, month_days, month_end_days");
       const m = new Map((extra || []).map((x) => [x.code, x]));
-      return rows.map((p) => ({ ...p, month_days: m.get(p.code)?.month_days ?? null, month_end_days: m.get(p.code)?.month_end_days ?? null }));
+      rows = rows.map((p) => ({ ...p, month_days: m.get(p.code)?.month_days ?? null, month_end_days: m.get(p.code)?.month_end_days ?? null }));
     } catch {
-      return rows; // kolom belum ada: tampilkan apa adanya
+      /* kolom belum ada: tampilkan apa adanya */
     }
+    try {
+      const { data: q, error: qErr } = await supabase.from("promos").select("code, quota");
+      if (!qErr) {
+        const qm = new Map((q || []).map((x) => [x.code, x.quota]));
+        const { data: sisa } = await supabase.rpc("promo_sisa");
+        const tm = new Map((sisa || []).map((x) => [x.code, x.terpakai]));
+        rows = rows.map((p) => ({ ...p, quota: qm.get(p.code) ?? null, terpakai: tm.get(p.code) ?? 0 }));
+      }
+    } catch {
+      /* v26 belum dijalankan */
+    }
+    return rows;
   }, []);
   const [form, setForm] = useState(null); // null | 'new' | promo
   const [del, setDel] = useState(null);
@@ -453,6 +491,11 @@ export default function Promos() {
                   </td>
                   <td className={td}>
                     {num(p.uses)}×
+                    {p.quota != null && (
+                      <div className={`text-xs ${p.terpakai >= p.quota ? "font-bold text-danger" : "text-muted"}`}>
+                        {p.terpakai >= p.quota ? "Kuota habis" : `Kuota ${num(p.terpakai)}/${num(p.quota)}`}
+                      </div>
+                    )}
                     {p.uses > 0 && (
                       <div className="text-xs text-muted">
                         {rupiah(p.discount_total)}
