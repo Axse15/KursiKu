@@ -157,21 +157,13 @@ export default function Checkout() {
         ? 'Kode ini sudah pernah kamu pakai. Setiap kode hanya bisa dipakai sekali per akun.'
         : state === 'closed'
           ? 'Kode ini tidak berlaku hari ini. Promo hanya terbuka di hari-hari tertentu.'
-          : null
+          : state === 'full'
+            ? 'Kuota kode ini sudah habis.'
+            : null
     if (refused) {
       setPromo(null)
       setPromoMsg({ ok: false, text: refused })
       return
-    }
-    // Kuota total (supabase-v26-kuota-promo.sql). Fungsinya belum ada -> dilewati; server tetap menjaga saat bayar.
-    if (data?.quota != null) {
-      const left = await supabase.rpc('promo_sisa')
-      const row = left.data?.find?.((r) => r.code === code)
-      if (row && row.sisa <= 0) {
-        setPromo(null)
-        setPromoMsg({ ok: false, text: 'Kuota kode ini sudah habis.' })
-        return
-      }
     }
     const res = applyPromo(data, ctx)
     if (!res.ok) {
