@@ -137,7 +137,7 @@ export default function Loket() {
   const list = useAsync(async () => {
     if (!byReal) return call("admin_showtimes", { p_movie: null, p_cinema: null, p_days: 3 });
     if (!base) return [];
-    const from = new Date(Date.now() - 30 * 60 * 1000).toISOString();
+    const from = new Date().toISOString(); // sama dengan halaman bioskop di web: jadwal yang sudah mulai tidak ikut
     const to = new Date(Date.now() + 3 * 864e5).toISOString();
     const rows = unwrap(
       await supabase.from("showtimes").select("id, starts_at, studio, movie_id, movies(title)").eq("cinema_id", base.id).gte("starts_at", from).lt("starts_at", to).order("starts_at").limit(1000),
@@ -150,9 +150,9 @@ export default function Loket() {
   const upcoming = useMemo(
     () =>
       (list.data || [])
-        .filter((s) => new Date(s.starts_at).getTime() > Date.now() - 30 * 60 * 1000)
+        .filter((s) => new Date(s.starts_at).getTime() > Date.now() - (byReal ? 0 : 30 * 60 * 1000))
         .sort((a, b) => new Date(a.starts_at) - new Date(b.starts_at)),
-    [list.data],
+    [list.data, byReal],
   );
   const cinemas = useMemo(() => (byReal ? [] : [...new Set(upcoming.map((s) => s.cinema_name))].sort()), [upcoming, byReal]);
   const days = useMemo(() => [...new Set(upcoming.map((s) => dayKey(s.starts_at)))], [upcoming]);
