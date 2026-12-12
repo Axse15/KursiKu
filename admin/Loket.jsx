@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { rupiah, ROWS, COLS, AISLE_AFTER } from "../lib/config";
+import { rupiah, ROWS, ROWS_FROM_SCREEN, COLS, AISLE_AFTER, PREMIUM_ROWS } from "../lib/config";
 import { call } from "../lib/admin";
 import { useAsync } from "../lib/useAsync";
 import { useAuth } from "../lib/auth";
 import { supabase, unwrap } from "../lib/supabase";
 import { makeCode } from "../lib/booking";
 import { isPremium, seatCode, seatPrice, sortSeats } from "../lib/seats";
+import { kelasBioskop, kelasKursi, kursiTerkunci, lengkapiPaket, namaTingkat } from "../lib/kursi";
 import { Empty, ErrorBox, Field, Flash, Page, Skeleton, btnGhost, btnPrimary, cardFlat, inputCls } from "./kit";
 
 // Penjualan di loket: kasir menjual kursi lewat panel admin ini. Kursinya disimpan di tabel pesanan YANG SAMA
@@ -33,9 +34,19 @@ const SECTIONS = (() => {
   return bounds.slice(0, -1).map((start, i) => Array.from({ length: bounds[i + 1] - start }, (_, k) => start + k + 1));
 })();
 
-function SeatBtn({ code, state, onToggle }) {
+function SeatBtn({ code, state, onToggle, cinema, studio, layout }) {
   const premium = isPremium(code);
-  const shape = premium ? "rounded-t-xl rounded-b-md" : "rounded-lg";
+  const bundle = layout.bundleOf(code);
+  // kursi satu paket (mis. Sweetbox) digambar menyambung
+  const idx = bundle ? bundle.seats.indexOf(code) : -1;
+  const join = !bundle
+    ? ""
+    : idx === 0
+      ? " -mr-1.5 rounded-r-none border-r-0"
+      : idx === bundle.seats.length - 1
+        ? " rounded-l-none"
+        : " -mr-1.5 rounded-none border-x-0";
+  const shape = (premium ? "rounded-t-xl rounded-b-md" : "rounded-lg") + join;
   const styles = {
     free: "border-field bg-panel text-ink-2 hover:bg-raised",
     selected: "border-edge bg-accent font-bold text-on-accent",
@@ -46,7 +57,7 @@ function SeatBtn({ code, state, onToggle }) {
   return (
     <button
       type="button"
-      aria-label={`Kursi ${code}, ${premium ? "Premium" : "Reguler"}, ${text}`}
+      aria-label={`Kursi ${code}, ${kelasKursi(cinema, code, studio).name}${bundle ? ` (paket ${bundle.seats.length} kursi)` : ""}, ${text}`}
       aria-pressed={state === "selected"}
       disabled={state === "online" || state === "loket"}
       onClick={() => onToggle(code)}
@@ -70,7 +81,7 @@ function Pill({ active, onClick, children }) {
   );
 }
 
-function Legend() {
+function Legend({ layout }) {
   const dot = "inline-flex h-5 w-5 items-center justify-center rounded-md border-2 text-[10px]";
   return (
     <ul className="mt-5 flex flex-wrap justify-center gap-x-5 gap-y-2 text-xs text-ink-2">
@@ -78,7 +89,7 @@ function Legend() {
       <li className="flex items-center gap-1.5"><span className={`${dot} border-edge bg-accent text-on-accent`}>✓</span>Dipilih</li>
       <li className="flex items-center gap-1.5"><span className={`${dot} border-line bg-raised text-faint`}>✕</span>Terjual online</li>
       <li className="flex items-center gap-1.5"><span className={`${dot} border-edge bg-tile-yellow font-bold`}>L</span>Terjual di loket</li>
-      <li className="flex items-center gap-1.5"><span className={`${dot} rounded-t-lg border-field bg-panel`}>1</span>Premium (baris F-H)</li>
+      <li className="flex items-center gap-1.5"><span className={`${dot} rounded-t-lg border-field bg-panel`}>1</span>{namaTingkat(layout).premium} (baris {PREMIUM_ROWS[0]}-{PREMIUM_ROWS[PREMIUM_ROWS.length - 1]}){layout.bundles.length > 0 && `; ${layout.bundles[0].name} = paket ${layout.bundles[0].seats.length} kursi`}</li>
     </ul>
   );
 }
@@ -151,9 +162,16 @@ export default function Loket() {
 
   const { showtime, taken } = seatState;
   // kursi yang baru saja terjual (mis. online) otomatis dilepas dari pilihan kasir
-  const chosen = sortSeats(selected.filter((c) => !taken.has(c)));
+  const layout = kelasBioskop({ name: picked?.cinema_name }, picked?.studio);
+  const blocked = kursiTerkunci(layout, new Set(taken.keys())); // terjual + sisa paket yang kursinya sudah ada yang terjual
+  const chosen = sortSeats(selected.filter((c) => !blocked.has(c)));
   const total = showtime ? chosen.reduce((sum, c) => sum + seatPrice(c, showtime, 0), 0) : 0;
-  const toggle = (code) => setSelected((s) => (s.includes(code) ? s.filter((x) => x !== code) : [...s, code]));
+  // kursi paket (Sweetbox, Private Box) dipilih dan dilepas bersama-sama
+  const toggle = (code) =>
+    setSelected((s) => {
+      const group = layout.bundleOf(code)?.seats || [code];
+      return s.includes(code) ? s.filter((x) => !group.includes(x)) : lengkapiPaket(layout, [...s, ...group]);
+    });
 
   async function sell() {
     if (!user || !showtime || chosen.length === 0) return;
@@ -312,15 +330,15 @@ export default function Loket() {
                 <p className="mb-5 text-center text-[11px] font-bold tracking-widest text-muted">LAYAR</p>
                 <div className="overflow-x-auto pb-2">
                   <div className="mx-auto w-fit space-y-2">
-                    {ROWS.map((row) => (
+                    {ROWS_FROM_SCREEN.map((row) => (
                       <div key={row} className="flex items-center gap-3">
                         <span className={`w-5 text-center text-xs font-extrabold ${isPremium(row + "1") ? "text-accent-ink" : "text-muted"}`}>{row}</span>
                         {SECTIONS.map((cols, i) => (
                           <div key={i} className="flex gap-1.5">
                             {cols.map((c) => {
                               const code = seatCode(row, c);
-                              const st = taken.get(code) || (selected.includes(code) ? "selected" : "free");
-                              return <SeatBtn key={code} code={code} state={st} onToggle={toggle} />;
+                              const st = taken.get(code) || (blocked.has(code) ? "online" : selected.includes(code) ? "selected" : "free");
+                              return <SeatBtn key={code} code={code} state={st} onToggle={toggle} cinema={{ name: picked?.cinema_name }} studio={picked?.studio} layout={layout} />;
                             })}
                           </div>
                         ))}
@@ -329,7 +347,7 @@ export default function Loket() {
                     ))}
                   </div>
                 </div>
-                <Legend />
+                <Legend layout={layout} />
                 <p className="mt-3 text-center text-xs text-muted">Denah diperbarui otomatis tiap 8 detik.</p>
               </div>
 
@@ -337,7 +355,7 @@ export default function Loket() {
                 <div>
                   <p className="text-xs font-bold text-muted">Harga per kursi</p>
                   <p className="tnum text-sm">
-                    Reguler <b>{rupiah(showtime.price_regular)}</b> · Premium <b>{rupiah(showtime.price_premium)}</b>
+                    {namaTingkat(layout).reguler} <b>{rupiah(showtime.price_regular)}</b> · {namaTingkat(layout).premium} <b>{rupiah(showtime.price_premium)}</b>
                   </p>
                 </div>
                 <div>

@@ -1,12 +1,15 @@
 import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useCinema } from '../lib/cinema'
+import { useProfile } from '../lib/profile'
 import { rupiah } from '../lib/config'
 import { supabase, unwrap } from '../lib/supabase'
 import { useAsync } from '../lib/useAsync'
 import { cinemaCoords, useUserLocation } from '../lib/geo'
-import { BRAND_SITES, CITIES, directionsUrl, fmtKm, haversineKm } from '../lib/nearby'
+import { loadShows } from '../lib/jadwal'
+import { CITIES, directionsUrl, fmtKm, haversineKm, realKey, saveRealCinema } from '../lib/nearby'
 import { useRealCinemas } from '../lib/useRealCinemas'
+import { SITE } from '../lib/site'
 import PageHead from '../components/PageHead'
 import CinemaTags from '../components/CinemaTags'
 import { Chip, Empty, ErrorBox, MoreButton, Skeleton, Sticker, btnPrimary, useReveal } from '../components/ui'
@@ -16,6 +19,7 @@ const CinemaMap = lazy(() => import('../components/CinemaMap'))
 
 const STUDIO_FALLBACK = ['Reguler', 'Premium']
 const PAGE = 12
+const SHOW_KURSIKU = Boolean(SITE.showBranches)
 // warna tetap per jaringan, sama dengan penanda di peta dan label
 const BRAND_BAND = { XXI: 'bg-tile-yellow', CGV: 'bg-tile-pink', 'Cinépolis': 'bg-tile-blue', Flix: 'bg-tile-green', Movimax: 'bg-tile-lilac', Platinum: 'bg-tile-orange', Cinemaxx: 'bg-tile-blue' }
 const KURSIKU_BAND = ['bg-tile-yellow', 'bg-tile-blue', 'bg-tile-lilac', 'bg-tile-orange']
@@ -27,11 +31,9 @@ function useFilmsToday() {
     const wib = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(now)
     const end = new Date(new Date(`${wib}T00:00:00+07:00`).getTime() + 864e5)
     try {
-      const rows = unwrap(
-        await supabase.from('showtimes').select('cinema_id, movie_id, starts_at').gt('starts_at', now.toISOString()).lt('starts_at', end.toISOString())
-      )
+      const rows = await loadShows(now.getTime(), end.getTime())
       const sets = {}
-      for (const r of rows || []) (sets[r.cinema_id] ||= new Set()).add(r.movie_id)
+      for (const r of rows) (sets[r.cinema_id] ||= new Set()).add(r.movie_id)
       return Object.fromEntries(Object.entries(sets).map(([k, v]) => [k, v.size]))
     } catch {
       return null
@@ -61,6 +63,7 @@ export default function Cinemas() {
   const [params, setParams] = useSearchParams()
   const { cinemas, selected, select, loading, error, reload } = useCinema()
   const geo = useUserLocation({ auto: false })
+  const { profile } = useProfile()
   const filmsToday = useFilmsToday()
   const mapRef = useRef(null)
 
@@ -71,8 +74,9 @@ export default function Cinemas() {
   const [focusId, setFocusId] = useState(null)
   const reveal = useReveal(PAGE)
 
-  // kota aktif: pilihan pengguna (?kota=), lalu kota bioskop pilihannya, lalu Jakarta
-  const wanted = params.get('kota') || selected?.city || 'Jakarta'
+  // kota aktif: pilihan pengguna (?kota=), lalu kota di profil, lalu kota bioskop pilihannya, lalu Jakarta
+  const known = (n) => CITIES.some((c) => c.name.toLowerCase() === String(n || '').trim().toLowerCase())
+  const wanted = params.get('kota') || (known(profile?.city) ? profile.city.trim() : '') || selected?.city || 'Jakarta'
   const city = CITIES.find((c) => c.name.toLowerCase() === wanted.toLowerCase()) || CITIES[0]
   const geoOn = useGeo && geo.status === 'ok'
   const origin = useMemo(
@@ -103,6 +107,7 @@ export default function Cinemas() {
   // cabang KursiKu yang relevan: sekota dengan pilihan, atau (kalau pakai lokasi) dalam radius
   const kursiku = useMemo(() => {
     const out = []
+    if (!SHOW_KURSIKU) return out
     cinemas.forEach((c, i) => {
       const p = cinemaCoords(c)
       const km = p ? haversineKm(origin.lat, origin.lon, p.lat, p.lon) : null
@@ -112,7 +117,16 @@ export default function Cinemas() {
     })
     return out.sort((a, b) => (a.km ?? 1e9) - (b.km ?? 1e9))
   }, [cinemas, origin, radius])
-  const otherCities = useMemo(() => [...new Set(cinemas.map((c) => c.city))].filter((c) => !origin.city || c.toLowerCase() !== origin.city.toLowerCase()).sort(), [cinemas, origin.city])
+  // kota lain yang punya cabang, dari yang terdekat (kotanya sendiri tidak ikut)
+  const otherCities = useMemo(() => {
+    const dist = (name) => {
+      const c = CITIES.find((x) => x.name.toLowerCase() === String(name).toLowerCase())
+      return c ? haversineKm(origin.lat, origin.lon, c.lat, c.lon) : 1e9
+    }
+    return [...new Set(cinemas.map((c) => c.city))]
+      .filter((c) => !origin.city || c.toLowerCase() !== origin.city.toLowerCase())
+      .sort((a, b) => dist(a) - dist(b) || a.localeCompare(b, 'id'))
+  }, [cinemas, origin])
 
   const realItems = useMemo(
     () => real.items.map((b) => ({ key: `r-${b.id}`, kind: 'real', ...b, brand: b.brand || 'Lainnya', realBrand: b.brand, band: BRAND_BAND[b.brand] || 'bg-raised' })),
@@ -159,9 +173,15 @@ export default function Cinemas() {
     // di layar lebar peta menempel di samping daftar; di HP peta ada di atas, jadi geser ke sana
     if (!window.matchMedia('(min-width: 1024px)').matches) mapRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
   }
+  // klik cabang KursiKu -> halaman detail cabang: alamat, jarak, dan film yang tayang hanya di cabang itu
   function choose(c) {
-    select(c.id)
-    navigate('/sedang-tayang')
+    navigate(`/bioskop/${c.id}`)
+  }
+  // klik bioskop sungguhan -> halaman detail yang sama: film dan jadwal di bioskop itu
+  function chooseReal(it) {
+    saveRealCinema(it)
+    const { km, ...cinema } = it
+    navigate(`/bioskop/lokasi/${realKey(it.id)}`, { state: { cinema } })
   }
 
   const pill = (label, active, onClick, extra = null) => (
@@ -186,7 +206,7 @@ export default function Cinemas() {
         id="bioskop-judul"
         title="Bioskop"
         tone="green"
-        sub="Pilih kota atau pakai lokasimu, lalu cari nama bioskop atau mal. Cabang KursiKu yang bisa dipesan dan bioskop sungguhan (XXI, CGV, dan lainnya) tampil dalam satu daftar."
+        sub={SHOW_KURSIKU ? "Pilih kota atau pakai lokasimu, lalu cari nama bioskop atau mal. Cabang KursiKu dan bioskop lain (XXI, CGV, dan lainnya) tampil dalam satu daftar. Pilih salah satu untuk melihat film dan jadwalnya." : "Pilih kota atau pakai lokasimu, lalu cari nama bioskop atau mal. Pilih salah satu untuk melihat film dan jadwalnya."}
       >
         <div className="mt-5 grid gap-3 sm:grid-cols-[auto_minmax(0,16rem)_minmax(0,1fr)] sm:items-end">
           <button type="button" onClick={useMyLocation} aria-pressed={geoOn} disabled={geo.status === 'locating'} className={btnPrimary}>
@@ -245,16 +265,18 @@ export default function Cinemas() {
             Peta bioskop
           </h2>
           <Suspense fallback={<Skeleton className="h-72 lg:h-[34rem]" />}>
-            <CinemaMap markers={markers} focusId={focusId} label="Peta cabang KursiKu dan bioskop sungguhan" className="max-sm:!h-52 lg:!h-[34rem]" />
+            <CinemaMap markers={markers} focusId={focusId} label="Peta bioskop" className="max-sm:!h-52 lg:!h-[34rem]" />
           </Suspense>
           <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink-2">
-            <span className="inline-flex items-center gap-1.5">
-              <span aria-hidden="true" className="inline-block h-3.5 w-3.5 rounded-full border-2 border-edge bg-accent" />
-              Cabang KursiKu (bisa dipesan)
-            </span>
+            {SHOW_KURSIKU && (
+              <span className="inline-flex items-center gap-1.5">
+                <span aria-hidden="true" className="inline-block h-3.5 w-3.5 rounded-full border-2 border-edge bg-accent" />
+                Cabang KursiKu
+              </span>
+            )}
             <span className="inline-flex items-center gap-1.5">
               <span aria-hidden="true" className="inline-block h-3.5 w-3.5 rounded-full border-2 border-edge bg-tile-yellow" />
-              Bioskop sungguhan (info saja)
+              Bioskop lain
             </span>
           </p>
         </section>
@@ -265,7 +287,7 @@ export default function Cinemas() {
             {real.status === 'loading' ? 'sejauh ini' : q.trim() ? `cocok dengan “${q.trim()}”` : geoOn ? `dalam ${radius} km dari lokasimu` : `di sekitar ${origin.city}`}
           </h2>
 
-          {selected && (
+          {SHOW_KURSIKU && selected && (
             <p className="mb-3 text-sm text-ink-2">
               Bioskop pilihanmu: <strong>{selected.name}</strong>.{' '}
               <button type="button" onClick={() => select(null)} className="inline-flex min-h-11 items-center font-bold text-accent-ink underline">
@@ -275,13 +297,13 @@ export default function Cinemas() {
           )}
           {error && <ErrorBox message={error} onRetry={reload} />}
 
-          {kursiku.length === 0 && !loading && !error && (activeTab === 'Semua' || activeTab === 'KursiKu') && (
+          {SHOW_KURSIKU && kursiku.length === 0 && !loading && !error && (activeTab === 'Semua' || activeTab === 'KursiKu') && (
             <p className="mb-4 rounded-xl border-2 border-dashed border-line-strong p-3 text-sm text-ink-2">
               Belum ada cabang KursiKu di {origin.city || 'sekitarmu'}.{' '}
               {otherCities.length > 0 && (
                 <>
-                  Cabang kami ada di{' '}
-                  {otherCities.map((c, i) => (
+                  Cabang terdekat ada di{' '}
+                  {otherCities.slice(0, 6).map((c, i) => (
                     <span key={c}>
                       {i > 0 && ', '}
                       <button type="button" onClick={() => pickCity(c)} className="font-bold text-accent-ink underline">
@@ -289,7 +311,7 @@ export default function Cinemas() {
                       </button>
                     </span>
                   ))}
-                  .
+                  {otherCities.length > 6 && <> dan {otherCities.length - 6} kota lain (pilih lewat menu Kota)</>}.
                 </>
               )}
             </p>
@@ -300,7 +322,7 @@ export default function Cinemas() {
               it.kind === 'kursiku' ? (
                 <KursikuCard key={it.key} it={it} n={filmsToday ? filmsToday[it.cinema.id] || 0 : null} selected={selected?.id === it.cinema.id} focus={focusId === it.key} nearest={it.key === kursiku[0]?.key && it.km != null && !!geoOn} onChoose={choose} onMap={showOnMap} />
               ) : (
-                <RealCard key={it.key} it={it} focus={focusId === it.key} onMap={showOnMap} />
+                <RealCard key={it.key} it={it} focus={focusId === it.key} onChoose={chooseReal} onMap={showOnMap} />
               )
             )}
           </ul>
@@ -323,41 +345,6 @@ export default function Cinemas() {
           <MoreButton shown={visible.length} total={shown.length} onMore={reveal.more} step={PAGE} noun="bioskop" />
         </section>
       </div>
-
-      {/* tiket XXI dan CGV hanya bisa dibeli di situs resmi mereka */}
-      <section aria-labelledby="resmi-judul" className="space-y-3">
-        <h2 id="resmi-judul" className="font-display text-xl font-extrabold">
-          Mau jadwal dan tiket XXI atau CGV sungguhan?
-        </h2>
-        <div className="grid gap-4 sm:grid-cols-2">
-          {[
-            ['XXI', 'bg-tile-yellow', 'Jadwal dan tiket XXI, The Premiere, dan IMAX.'],
-            ['CGV', 'bg-tile-pink', 'Jadwal dan tiket CGV, termasuk 4DX, ScreenX, dan Sweetbox.'],
-          ].map(([name, tone, text]) => (
-            <a key={name} href={BRAND_SITES[name]} target="_blank" rel="noopener noreferrer" className={`nb-card nb-lift flex items-center justify-between gap-4 p-4 ${tone}`}>
-              <span>
-                <span className="block font-display text-lg font-extrabold leading-tight">Beli tiket {name} di situs resminya</span>
-                <span className="mt-1 block text-sm text-ink-2">{text}</span>
-              </span>
-              <span aria-hidden="true" className="text-2xl font-bold">
-                ↗
-              </span>
-            </a>
-          ))}
-        </div>
-        <p className="text-xs text-muted">
-          KursiKu bukan mitra XXI atau CGV dan tidak menjual tiket mereka; jadwal, kursi, dan pembayaran di KursiKu hanya simulasi. Data lokasi: ©{' '}
-          <a className="underline" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">
-            kontributor OpenStreetMap
-          </a>
-          , lewat Overpass API. Bisa kurang lengkap atau tidak terbaru. Jaringan (XXI, CGV, ...) dan format (IMAX, 4DX, ...) hanya muncul kalau tertulis di data peta.
-        </p>
-      </section>
-
-      <p className="text-xs text-muted">
-        Mau tahu film apa yang tayang di KursiKu? Lihat <Link to="/sedang-tayang" className="font-bold underline">Sedang tayang</Link> atau{' '}
-        <Link to="/segera-hadir" className="font-bold underline">Segera hadir</Link>.
-      </p>
     </div>
   )
 }
@@ -407,7 +394,7 @@ function KursikuCard({ it, n, selected, focus, nearest, onChoose, onMap }) {
         </p>
         <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1">
           <button type="button" onClick={() => onChoose(c)} className={btnPrimary}>
-            {selected ? 'Lihat film di sini' : 'Pilih & lihat film'}
+            Lihat film & jadwal
           </button>
           {pos && (
             <>
@@ -425,8 +412,7 @@ function KursikuCard({ it, n, selected, focus, nearest, onChoose, onMap }) {
   )
 }
 
-function RealCard({ it, focus, onMap }) {
-  const site = it.website || BRAND_SITES[it.realBrand]
+function RealCard({ it, focus, onChoose, onMap }) {
   return (
     <li className={`nb-card flex overflow-hidden ${focus ? 'ring-4 ring-accent' : ''}`}>
       <Band band={it.band}>{it.realBrand ? <span className="text-sm [overflow-wrap:anywhere]">{it.realBrand}</span> : <span className="text-2xl">?</span>}</Band>
@@ -445,18 +431,16 @@ function RealCard({ it, focus, onMap }) {
         </div>
         {it.address && <p className="mt-2 text-sm text-muted">{it.address}</p>}
         {it.hours && <p className="mt-1 text-xs text-muted">Jam buka (data peta): {it.hours}</p>}
-        <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-0 text-sm font-bold">
+        <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm font-bold">
+          <button type="button" onClick={() => onChoose(it)} className={btnPrimary}>
+            Lihat film & jadwal
+          </button>
           <button type="button" onClick={() => onMap(it.key)} className="inline-flex min-h-11 items-center text-accent-ink underline">
             Lihat di peta
           </button>
           <a href={directionsUrl(it)} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center text-accent-ink underline">
             Rute
           </a>
-          {site && (
-            <a href={site} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center text-accent-ink underline">
-              Situs resmi
-            </a>
-          )}
         </div>
       </div>
     </li>

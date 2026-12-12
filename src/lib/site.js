@@ -6,6 +6,10 @@ export const SITE = {
   email: '',
   // Akun media sosial (alamat lengkap, mis. https://www.instagram.com/akunmu). Kosong = ikonnya tidak ditampilkan.
   social: { instagram: '', tiktok: '', youtube: '', x: '', facebook: '' },
+  // Tampilkan cabang KursiKu ("KursiKu Central", dst) di halaman Bioskop dan petanya.
+  // false = hanya bioskop sungguhan (XXI, CGV, ...) yang tampil. Datanya tetap ada karena jadwal dan harga bioskop sungguhan
+  // mengikuti cabang KursiKu terdekat. Ubah ke true untuk menampilkannya lagi.
+  showBranches: false,
 }
 
 export const INFO_LINKS = [

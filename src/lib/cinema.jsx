@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useMemo, useState } from 'react
 import { supabase, unwrap } from './supabase'
 import { useAsync } from './useAsync'
 import { useProfile } from './profile'
+import { SITE } from './site'
 
 // Daftar bioskop dimuat sekali, dan pilihan pengguna diingat di browser ini.
 // Isi penyimpanan: ''(belum pernah memilih) | 'all'(sengaja memilih "Semua bioskop") | id bioskop.
@@ -39,7 +40,8 @@ export function CinemaProvider({ children }) {
   // Kalau bioskop yang tersimpan sudah tidak ada, otomatis kembali ke "Semua bioskop".
   const favoriteId = profile?.favorite_cinema_id ? String(profile.favorite_cinema_id) : ''
   const effectiveId = savedId === ALL ? '' : savedId || favoriteId
-  const selected = cinemas.find((c) => String(c.id) === effectiveId) || null
+  // Cabang KursiKu disembunyikan (SITE.showBranches = false): pilihan lama di browser atau profil diabaikan, supaya daftar film tidak tersaring diam-diam.
+  const selected = SITE.showBranches ? cinemas.find((c) => String(c.id) === effectiveId) || null : null
 
   const select = useCallback((id) => {
     const v = id == null ? ALL : String(id)
