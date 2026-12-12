@@ -16,6 +16,7 @@ import { usePoints } from '../lib/usePoints'
 import { BANKS, METHODS, newPayment } from '../lib/payment'
 import PaymentPanel from '../components/PaymentPanel'
 import { Empty, ErrorBox, Skeleton, btnGhost, btnPrimary, fieldCls, pageTitleCls } from '../components/ui'
+import { SITE } from '../lib/site'
 
 // Kotak tukar poin di checkout. pts = null saat memuat atau kalau fungsi my_points belum ada (supabase-v10.sql belum dijalankan).
 function PointsBox({ pts, balance, maxPts, pointsUsed, wanted, onChange }) {
@@ -285,7 +286,7 @@ export default function Checkout() {
         {venue ? (
           <>
             <p className="mt-1 text-sm font-bold">{venue.name}</p>
-            <p className="text-xs text-ink-2">Jadwal dan harga cabang {cinemaLabel(showtime)}</p>
+            {SITE.showBranches && <p className="text-xs text-ink-2">Jadwal dan harga cabang {cinemaLabel(showtime)}</p>}
           </>
         ) : (
           showtime.cinemas && <p className="mt-1 text-sm font-bold">{cinemaLabel(showtime)}</p>

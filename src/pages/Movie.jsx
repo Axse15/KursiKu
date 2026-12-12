@@ -18,6 +18,7 @@ import ReleaseTag from '../components/ReleaseTag'
 import TrailerModal, { isValidYoutubeKey } from '../components/TrailerModal'
 import AgeBadge from '../components/AgeBadge'
 import { Backdrop, Chip, Empty, ErrorBox, Poster, SectionTitle, Skeleton, Sticker } from '../components/ui'
+import { SITE } from '../lib/site'
 
 export default function Movie() {
   const { id } = useParams()
@@ -106,6 +107,9 @@ export default function Movie() {
     realInfo = { base: best?.c || cinemas[0] || null, key, shown: hash100(`${key}:${movie.id}`) < SHARE_REAL }
   }
 
+  // Cabang KursiKu disembunyikan: jadwal baru tampil setelah pengguna memilih bioskop sungguhan (XXI, CGV, ...)
+  const needPick = !SITE.showBranches && !realInfo
+
   // jadwal di bioskop pilihan -> daftar hari -> kelompok per bioskop pada hari terpilih
   const list = realInfo
     ? realInfo.shown && realInfo.base
@@ -113,7 +117,9 @@ export default function Movie() {
       : []
     : selected
       ? showtimes.filter((s) => s.cinema_id === selected.id)
-      : showtimes
+      : needPick
+        ? []
+        : showtimes
   const firstOfDay = {}
   for (const s of list) firstOfDay[dayKey(s.starts_at)] ||= s.starts_at
   const days = Object.keys(firstOfDay)
@@ -123,7 +129,7 @@ export default function Movie() {
   for (const s of list) {
     if (dayKey(s.starts_at) !== activeDay) continue
     const cinema = realInfo
-      ? { name: realPick.name, brand: realPick.brand, city: `Jadwal dan harga cabang ${s.cinemas?.name || 'KursiKu'}` }
+      ? { name: realPick.name, brand: realPick.brand, city: SITE.showBranches ? `Jadwal dan harga cabang ${s.cinemas?.name || 'KursiKu'}` : '' }
       : s.cinemas
     ;(byCinema[s.cinema_id] ||= { cinema, items: [] }).items.push(s)
   }
@@ -218,10 +224,12 @@ export default function Movie() {
                 )}
                 {realInfo && (
                   <p className="rounded-xl bg-raised px-3 py-2.5 text-sm leading-relaxed">
-                    Kamu memilih <strong>{realPick.name}</strong>. Jadwal dan harga mengikuti cabang KursiKu terdekat
-                    {realInfo.base ? ` (${realInfo.base.name})` : ''}, dan tiketnya diterbitkan KursiKu.{' '}
+                    Kamu memilih <strong>{realPick.name}</strong>.{' '}
+                    {SITE.showBranches
+                      ? `Jadwal dan harga mengikuti cabang KursiKu terdekat${realInfo.base ? ` (${realInfo.base.name})` : ''}, dan tiketnya diterbitkan KursiKu.`
+                      : 'Tiketnya diterbitkan KursiKu.'}{' '}
                     <button type="button" onClick={() => setRealPick(null)} className="inline-flex min-h-11 items-center font-semibold text-accent-ink underline">
-                      Lihat semua bioskop
+                      {SITE.showBranches ? 'Lihat semua bioskop' : 'Ganti bioskop'}
                     </button>
                   </p>
                 )}
@@ -260,6 +268,14 @@ export default function Movie() {
                   <Empty title="Belum ada jadwal">
                     Jadwal dibuat otomatis setiap hari. Coba muat ulang halaman beberapa saat lagi.
                   </Empty>
+                ) : needPick ? (
+                  <Empty title="Pilih bioskop dulu">
+                    Pilih bioskop dari daftar terdekat di atas, atau{' '}
+                    <Link to="/bioskop" className="font-semibold text-accent-ink underline">
+                      cari bioskop di kotamu
+                    </Link>
+                    , lalu jadwal film ini akan tampil.
+                  </Empty>
                 ) : list.length === 0 ? (
                   <Empty title={`Film ini belum tayang di ${realInfo ? realPick.name : selected.name}`}>
                     <button
@@ -281,7 +297,7 @@ export default function Movie() {
                           {cinema?.name}
                           <span className="mt-0.5 block text-sm font-normal text-ink-2">
                             {cinema?.city}
-                            {kmOf[cinemaId] != null && ` · ${fmtKm(kmOf[cinemaId])}`}
+                            {SITE.showBranches && kmOf[cinemaId] != null && ` · ${fmtKm(kmOf[cinemaId])}`}
                           </span>
                           {cinemaId === nearestId && <Sticker className="mt-2">Terdekat</Sticker>}
                         </h3>

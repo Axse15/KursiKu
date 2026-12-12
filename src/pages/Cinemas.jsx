@@ -9,6 +9,7 @@ import { cinemaCoords, useUserLocation } from '../lib/geo'
 import { loadShows } from '../lib/jadwal'
 import { CITIES, directionsUrl, fmtKm, haversineKm, realKey, saveRealCinema } from '../lib/nearby'
 import { useRealCinemas } from '../lib/useRealCinemas'
+import { SITE } from '../lib/site'
 import PageHead from '../components/PageHead'
 import CinemaTags from '../components/CinemaTags'
 import { Chip, Empty, ErrorBox, MoreButton, Skeleton, Sticker, btnPrimary, useReveal } from '../components/ui'
@@ -18,6 +19,7 @@ const CinemaMap = lazy(() => import('../components/CinemaMap'))
 
 const STUDIO_FALLBACK = ['Reguler', 'Premium']
 const PAGE = 12
+const SHOW_KURSIKU = Boolean(SITE.showBranches)
 // warna tetap per jaringan, sama dengan penanda di peta dan label
 const BRAND_BAND = { XXI: 'bg-tile-yellow', CGV: 'bg-tile-pink', 'Cinépolis': 'bg-tile-blue', Flix: 'bg-tile-green', Movimax: 'bg-tile-lilac', Platinum: 'bg-tile-orange', Cinemaxx: 'bg-tile-blue' }
 const KURSIKU_BAND = ['bg-tile-yellow', 'bg-tile-blue', 'bg-tile-lilac', 'bg-tile-orange']
@@ -105,6 +107,7 @@ export default function Cinemas() {
   // cabang KursiKu yang relevan: sekota dengan pilihan, atau (kalau pakai lokasi) dalam radius
   const kursiku = useMemo(() => {
     const out = []
+    if (!SHOW_KURSIKU) return out
     cinemas.forEach((c, i) => {
       const p = cinemaCoords(c)
       const km = p ? haversineKm(origin.lat, origin.lon, p.lat, p.lon) : null
@@ -203,7 +206,7 @@ export default function Cinemas() {
         id="bioskop-judul"
         title="Bioskop"
         tone="green"
-        sub="Pilih kota atau pakai lokasimu, lalu cari nama bioskop atau mal. Cabang KursiKu dan bioskop lain (XXI, CGV, dan lainnya) tampil dalam satu daftar. Pilih salah satu untuk melihat film dan jadwalnya."
+        sub={SHOW_KURSIKU ? "Pilih kota atau pakai lokasimu, lalu cari nama bioskop atau mal. Cabang KursiKu dan bioskop lain (XXI, CGV, dan lainnya) tampil dalam satu daftar. Pilih salah satu untuk melihat film dan jadwalnya." : "Pilih kota atau pakai lokasimu, lalu cari nama bioskop atau mal. Pilih salah satu untuk melihat film dan jadwalnya."}
       >
         <div className="mt-5 grid gap-3 sm:grid-cols-[auto_minmax(0,16rem)_minmax(0,1fr)] sm:items-end">
           <button type="button" onClick={useMyLocation} aria-pressed={geoOn} disabled={geo.status === 'locating'} className={btnPrimary}>
@@ -265,10 +268,12 @@ export default function Cinemas() {
             <CinemaMap markers={markers} focusId={focusId} label="Peta bioskop" className="max-sm:!h-52 lg:!h-[34rem]" />
           </Suspense>
           <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink-2">
-            <span className="inline-flex items-center gap-1.5">
-              <span aria-hidden="true" className="inline-block h-3.5 w-3.5 rounded-full border-2 border-edge bg-accent" />
-              Cabang KursiKu
-            </span>
+            {SHOW_KURSIKU && (
+              <span className="inline-flex items-center gap-1.5">
+                <span aria-hidden="true" className="inline-block h-3.5 w-3.5 rounded-full border-2 border-edge bg-accent" />
+                Cabang KursiKu
+              </span>
+            )}
             <span className="inline-flex items-center gap-1.5">
               <span aria-hidden="true" className="inline-block h-3.5 w-3.5 rounded-full border-2 border-edge bg-tile-yellow" />
               Bioskop lain
@@ -282,7 +287,7 @@ export default function Cinemas() {
             {real.status === 'loading' ? 'sejauh ini' : q.trim() ? `cocok dengan “${q.trim()}”` : geoOn ? `dalam ${radius} km dari lokasimu` : `di sekitar ${origin.city}`}
           </h2>
 
-          {selected && (
+          {SHOW_KURSIKU && selected && (
             <p className="mb-3 text-sm text-ink-2">
               Bioskop pilihanmu: <strong>{selected.name}</strong>.{' '}
               <button type="button" onClick={() => select(null)} className="inline-flex min-h-11 items-center font-bold text-accent-ink underline">
@@ -292,7 +297,7 @@ export default function Cinemas() {
           )}
           {error && <ErrorBox message={error} onRetry={reload} />}
 
-          {kursiku.length === 0 && !loading && !error && (activeTab === 'Semua' || activeTab === 'KursiKu') && (
+          {SHOW_KURSIKU && kursiku.length === 0 && !loading && !error && (activeTab === 'Semua' || activeTab === 'KursiKu') && (
             <p className="mb-4 rounded-xl border-2 border-dashed border-line-strong p-3 text-sm text-ink-2">
               Belum ada cabang KursiKu di {origin.city || 'sekitarmu'}.{' '}
               {otherCities.length > 0 && (

@@ -14,6 +14,7 @@ import FilmTabs from '../components/FilmTabs'
 import MovieCard from '../components/MovieCard'
 import PageHead from '../components/PageHead'
 import { Empty, ErrorBox, FilterSelect, MoreButton, SectionTitle, Skeleton, Sticker, useReveal } from '../components/ui'
+import { SITE } from '../lib/site'
 
 const SORTS = {
   jadwal: 'Jadwal terdekat',
@@ -128,7 +129,7 @@ export default function NowShowing() {
     .sort(sorters[sort] || sorters.jadwal)
 
   // Pengelompokan menurut bioskop KursiKu terdekat (hanya kalau belum memilih bioskop sendiri dan lokasi diketahui).
-  const nearest = !selected && geo.status === 'ok' ? rankCinemas(cinemas, geo.lat, geo.lon)[0] || null : null
+  const nearest = SITE.showBranches && !selected && geo.status === 'ok' ? rankCinemas(cinemas, geo.lat, geo.lon)[0] || null : null
   const far = !!nearest && nearest.km > NEAR_MAX_KM
   const { here, elsewhere, split } = splitByNearest(shown, where, nearest && !far ? nearest.cinema.id : null)
   // satu jatah tampil untuk semua kelompok: kelompok terdekat dulu, sisanya menyusul
@@ -137,7 +138,7 @@ export default function NowShowing() {
   const cityById = {}
   for (const c of cinemas) cityById[String(c.id)] = c.city
 
-  const place = selected ? `${selected.name}, ${selected.city}` : `${cinemas.length} bioskop`
+  const place = selected ? `${selected.name}, ${selected.city}` : (SITE.showBranches ? `${cinemas.length} bioskop` : 'semua bioskop')
 
   const card = (m, withCities = false) => {
     const d = bestDeal[m.id]
@@ -165,7 +166,7 @@ export default function NowShowing() {
       <PageHead id="tayang-judul" title="Sedang tayang" tone="yellow" sub={`${nowShowing.length} film · ${place}`}>
         <FilmTabs active="now" nowCount={nowShowing.length} soonCount={upcoming.length} className="mt-5" />
         <CinemaPicker className="mt-4" />
-        {!selected && <LocationNote geo={geo} far={far} nearest={nearest} />}
+        {SITE.showBranches && !selected && <LocationNote geo={geo} far={far} nearest={nearest} />}
       </PageHead>
 
       {nowShowing.length === 0 ? (

@@ -1,5 +1,6 @@
 import { useCinema } from '../lib/cinema'
 import { fieldCls } from './ui'
+import { SITE } from '../lib/site'
 
 // Tab bioskop berbentuk pil. Yang dipilih terisi warna teks (hitam di tema terang, putih di tema gelap).
 function Tab({ active, onClick, children }) {
@@ -23,7 +24,7 @@ const MAX_TABS = 6
 // Pemilih bioskop. Pilihannya dibagi ke semua halaman lewat CinemaProvider.
 export default function CinemaPicker({ className = '' }) {
   const { cinemas, selected, select } = useCinema()
-  if (cinemas.length === 0) return null
+  if (!SITE.showBranches || cinemas.length === 0) return null
   const many = cinemas.length > MAX_TABS
   // dropdown panjang lebih mudah dicari kalau urut nama kota
   const options = many ? [...cinemas].sort((a, b) => a.city.localeCompare(b.city, 'id') || a.name.localeCompare(b.name, 'id')) : cinemas

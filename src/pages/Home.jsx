@@ -4,6 +4,7 @@ import { useCinema } from '../lib/cinema'
 import { useFilms } from '../lib/films'
 import { fmtDayChip, fmtWhen, rupiah } from '../lib/config'
 import { buildFeatured } from '../lib/featured'
+import { SITE } from '../lib/site'
 import { useRanking } from '../lib/useRanking'
 import { fmtReleaseShort, untilLabel } from '../lib/release'
 import Banner from '../components/Banner'
@@ -280,7 +281,7 @@ export default function Home() {
             to="/bioskop"
             tone="bg-tile-green"
             title={selected ? 'Bioskop pilihanmu' : 'Pilihan bioskop'}
-            hint={selected ? `${selected.name}, ${selected.city}` : 'Cabang KursiKu dan bioskop sungguhan di kotamu'}
+            hint={selected ? `${selected.name}, ${selected.city}` : SITE.showBranches ? 'Cabang KursiKu dan bioskop sungguhan di kotamu' : 'XXI, CGV, dan bioskop lain di kotamu'}
             extra={
               <>
                 {kotaCabang.slice(0, 3).map((kota) => (
@@ -303,7 +304,9 @@ export default function Home() {
             tab === 'now'
               ? selected
                 ? `${selected.name}, ${selected.city}`
-                : `Dari semua ${cinemas.length} cabang KursiKu`
+                : SITE.showBranches
+                  ? `Dari semua ${cinemas.length} cabang KursiKu`
+                  : 'Dari semua bioskop'
               : 'Belum bisa dipesan. Jadwal dan tiket dibuka saat film rilis.'
           }
           aside={

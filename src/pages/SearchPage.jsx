@@ -8,6 +8,7 @@ import MovieCard from '../components/MovieCard'
 import PageHead from '../components/PageHead'
 import { Empty, ErrorBox, SectionTitle, Skeleton } from '../components/ui'
 import { GRID } from './NowShowing'
+import { SITE } from '../lib/site'
 
 // Hasil pencarian dari header: film (judul, genre, sutradara, pemeran) dan lokasi (kota, cabang bioskop).
 export default function SearchPage() {
@@ -32,7 +33,7 @@ export default function SearchPage() {
 
   // film yang sudah selesai tayang tidak muncul lagi (halamannya juga sudah ditutup)
   const res = searchAll(q, data.movies.filter((m) => !isEnded(m, Boolean(next[m.id]))), cinemas)
-  const total = res.films.length + res.cinemas.length + res.cities.length
+  const total = res.films.length + (SITE.showBranches ? res.cinemas.length : 0) + res.cities.length
 
   return (
     <div className="space-y-10">
@@ -40,7 +41,7 @@ export default function SearchPage() {
         id="cari-judul"
         title={q ? `Hasil untuk “${q}”` : 'Cari film atau lokasi'}
         tone="blue"
-        sub={q ? `${total} hasil: ${res.films.length} film, ${res.cities.length + res.cinemas.length} lokasi` : 'Ketik judul, genre, sutradara, pemeran, kota, atau nama bioskop di kolom pencarian di atas.'}
+        sub={q ? `${total} hasil: ${res.films.length} film, ${res.cities.length + (SITE.showBranches ? res.cinemas.length : 0)} lokasi` : 'Ketik judul, genre, sutradara, pemeran, kota, atau nama bioskop di kolom pencarian di atas.'}
       />
 
       {q && total === 0 && (
@@ -86,9 +87,9 @@ export default function SearchPage() {
         </section>
       )}
 
-      {(res.cities.length > 0 || res.cinemas.length > 0) && (
+      {(res.cities.length > 0 || (SITE.showBranches && res.cinemas.length > 0)) && (
         <section aria-labelledby="hasil-lokasi">
-          <SectionTitle id="hasil-lokasi" sub="Pilih lokasi untuk melihat cabang KursiKu dan bioskop sungguhan di sana.">
+          <SectionTitle id="hasil-lokasi" sub={SITE.showBranches ? 'Pilih lokasi untuk melihat cabang KursiKu dan bioskop sungguhan di sana.' : 'Pilih lokasi untuk melihat bioskop di sana.'}>
             Lokasi
           </SectionTitle>
           <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -96,11 +97,11 @@ export default function SearchPage() {
               <li key={`k-${city}`}>
                 <Link to={`/bioskop?kota=${encodeURIComponent(city)}`} className="nb-card nb-lift block bg-tile-green p-4">
                   <span className="block font-display text-lg font-extrabold leading-tight">Bioskop di {city}</span>
-                  <span className="mt-1 block text-sm text-ink-2">Cabang KursiKu dan XXI, CGV, dll.</span>
+                  <span className="mt-1 block text-sm text-ink-2">{SITE.showBranches ? 'Cabang KursiKu dan XXI, CGV, dll.' : 'XXI, CGV, dan bioskop lain'}</span>
                 </Link>
               </li>
             ))}
-            {res.cinemas.map((c) => (
+            {(SITE.showBranches ? res.cinemas : []).map((c) => (
               <li key={`c-${c.id}`}>
                 <Link to={`/bioskop?kota=${encodeURIComponent(c.city)}`} className="nb-card nb-lift block bg-panel p-4">
                   <span className="block font-display text-lg font-extrabold leading-tight">{c.name}</span>

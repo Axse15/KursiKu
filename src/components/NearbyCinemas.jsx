@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { directionsUrl, fetchNearby, fmtKm } from '../lib/nearby'
 import CinemaTags from './CinemaTags'
+import { SITE } from '../lib/site'
 
 // Bioskop SUNGGUHAN di sekitar pengguna (CGV, XXI, dll.) dari OpenStreetMap lewat Overpass.
 // Hanya info lokasi + rute. Jadwal dan tiketnya tidak tersedia di KursiKu (tidak ada API publik resmi untuk itu).
@@ -186,7 +187,7 @@ export default function NearbyCinemas({ geo, nearest, onPick, onPickReal, picked
     <div className={`${box} space-y-3`}>
       <RealList lat={lat} lon={lon} onPickReal={onPickReal} pickedId={pickedId} canShow={canShow} />
 
-      {nearest && (
+      {SITE.showBranches && nearest && (
         <div className="border-t border-line pt-2">
           <button type="button" onClick={onPick} className="inline-flex min-h-11 items-center text-sm font-semibold text-accent-ink underline">
             Tampilkan hanya jadwal {nearest.cinema.name}

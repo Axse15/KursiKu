@@ -12,6 +12,7 @@ import { usePromoMap } from "../lib/usePromos";
 import { Empty, ErrorBox, Skeleton, btnGhost } from "../components/ui";
 import RefundBox from "../components/RefundBox";
 import { SCAN_EVENT } from "../components/ScanNotifier";
+import { SITE } from "../lib/site";
 
 const fmtScan = (iso) =>
   new Intl.DateTimeFormat("id-ID", {
@@ -132,9 +133,11 @@ export default function Ticket() {
           {venue ? (
             <>
               <p className="mt-3 font-semibold">{venue.name}</p>
-              <p className="text-xs text-muted">
-                Jadwal dan harga cabang {cinemaLabel(showtime)}
-              </p>
+              {SITE.showBranches && (
+                <p className="text-xs text-muted">
+                  Jadwal dan harga cabang {cinemaLabel(showtime)}
+                </p>
+              )}
             </>
           ) : (
             showtime.cinemas && (

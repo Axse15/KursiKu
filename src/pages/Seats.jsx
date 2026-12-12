@@ -48,6 +48,7 @@ import {
   btnPrimary,
   fieldCls,
 } from "../components/ui";
+import { SITE } from '../lib/site'
 
 // Tamu boleh memilih kursi, tapi membayar butuh login. Dikasih tahu dari awal supaya tidak kaget di langkah berikutnya.
 function LoginNote() {
@@ -350,7 +351,7 @@ export default function Seats() {
           <>
             <p className="mt-2 font-semibold text-accent-ink">{venue.name}</p>
             <p className="text-xs text-muted">
-              Jadwal dan harga mengikuti cabang {cinemaLabel(showtime)}; tiket diterbitkan KursiKu.
+              {SITE.showBranches ? `Jadwal dan harga mengikuti cabang ${cinemaLabel(showtime)}; tiket diterbitkan KursiKu.` : 'Tiket diterbitkan KursiKu.'}
             </p>
           </>
         ) : (
