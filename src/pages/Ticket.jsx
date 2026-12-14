@@ -30,6 +30,7 @@ export default function Ticket() {
   const { code } = useParams();
   const fromCheckout = useLocation().state; // hanya dikirim Checkout sesaat setelah bayar
   const justPaid = fromCheckout?.earned !== undefined;
+  const [pdfState, setPdfState] = useState("idle"); // idle | busy | error
   const earned = fromCheckout?.earned || 0;
 
   const {
@@ -95,6 +96,33 @@ export default function Ticket() {
   const pointsUsed = rows.reduce((sum, r) => sum + (r.points_used || 0), 0); // dicatat di baris kursi pertama
   const { dealPercent, dealDiscount, discount, pointsDiscount, total } =
     orderTotals(seats, showtime, promo, rows[0].deal_percent || 0, pointsUsed);
+
+  const savePdf = async () => {
+    setPdfState("busy");
+    try {
+      const { downloadTicketPdf } = await import("../lib/ticketPdf");
+      const cap = (t) => t.replace(/(^|\s)(\p{L})/gu, (_, a, b) => a + b.toUpperCase());
+      const notes = [];
+      if (dealDiscount > 0) notes.push(`Diskon film ${dealPercent}% - ${rupiah(dealDiscount)}`);
+      if (discount > 0) notes.push(`Promo ${promoCode} - ${rupiah(discount)}`);
+      if (pointsDiscount > 0) notes.push(`Poin ${pointsUsed} - ${rupiah(pointsDiscount)}`);
+      await downloadTicketPdf({
+        code,
+        title: showtime.movies.title,
+        venue: venue ? venue.name : showtime.cinemas ? cinemaLabel(showtime) : "",
+        when: `${cap(fmtDate(showtime.starts_at))} · ${fmtTime(showtime.starts_at)} · ${studioLabel(kelasCinema, showtime.studio)}`,
+        seats: seats.join(", "),
+        kelas: kelompokKelas(kelasCinema, seats, showtime.studio),
+        name: rows[0].customer_name,
+        total: rupiah(total).replace(/\u00a0/g, " "),
+        notes,
+      });
+      setPdfState("idle");
+    } catch (e) {
+      console.error(e);
+      setPdfState("error");
+    }
+  };
 
   return (
     <section>
@@ -211,10 +239,11 @@ export default function Ticket() {
       <div className="mx-auto mt-8 flex max-w-3xl flex-wrap gap-3 print:hidden">
         <button
           type="button"
-          onClick={() => window.print()}
+          onClick={savePdf}
+          disabled={pdfState === "busy"}
           className={btnGhost}
         >
-          Simpan PDF
+          {pdfState === "busy" ? "Menyiapkan PDF…" : "Simpan PDF"}
         </button>
         <Link to="/" className={btnGhost}>
           Pesan lagi
@@ -223,6 +252,11 @@ export default function Ticket() {
           Riwayat pesanan
         </Link>
       </div>
+      {pdfState === "error" && (
+        <p role="alert" className="mx-auto mt-3 max-w-3xl text-sm font-semibold text-danger print:hidden">
+          PDF gagal dibuat. Coba lagi, atau periksa koneksi internet kamu.
+        </p>
+      )}
       <RefundBox code={code} />
     </section>
   );
