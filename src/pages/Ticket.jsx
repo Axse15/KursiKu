@@ -214,7 +214,7 @@ export default function Ticket() {
           onClick={() => window.print()}
           className={btnGhost}
         >
-          Cetak / simpan PDF
+          Simpan PDF
         </button>
         <Link to="/" className={btnGhost}>
           Pesan lagi
