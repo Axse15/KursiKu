@@ -49,7 +49,7 @@ import {
   fieldCls,
 } from "../components/ui";
 import { SITE } from '../lib/site'
-import { seatState, useFormats } from '../lib/extra'
+import { rpcText, seatState, useFormats, useVenues } from '../lib/extra'
 
 // Tamu boleh memilih kursi, tapi membayar butuh login. Dikasih tahu dari awal supaya tidak kaget di langkah berikutnya.
 function LoginNote() {
@@ -167,7 +167,13 @@ export default function Seats() {
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const formatOf = useFormats();
-  const venue = venueFromParams(params); // bioskop sungguhan yang dipilih di halaman film (kalau ada)
+  // mode ganti jadwal: ?ganti=KODE&n=jumlah kursi pesanan lama
+  const swap = /^KSK-[A-Z0-9]{6}$/.test(params.get("ganti") || "") ? params.get("ganti") : null;
+  const swapCount = swap ? Number(params.get("n")) || 1 : 0;
+  const swapVenue = useVenues(swap ? [swap] : [])(swap);
+  const [swapping, setSwapping] = useState(false);
+  const limit = swap ? swapCount : MAX_SEATS;
+  const venue = swap ? swapVenue : venueFromParams(params); // bioskop sungguhan yang dipilih di halaman film (kalau ada)
 
   const { data, loading, error, reload } = useAsync(async () => {
     const showtime = unwrap(
@@ -178,15 +184,12 @@ export default function Seats() {
         .maybeSingle(),
     );
     if (!showtime) return null;
-    const [rows, extra] = await Promise.all([
-      supabase
-        .from("bookings")
-        .select("seat_code")
-        .eq("showtime_id", showtimeId)
-        .then(unwrap),
-      seatState(showtimeId),
-    ]);
-    const sold = new Set(rows.map((r) => r.seat_code));
+    const extra = await seatState(showtimeId);
+    // supabase-v31: nomor kursi terjual ikut di seat_state. Sebelumnya dibaca langsung dari tabel pesanan.
+    const soldCodes =
+      extra.taken ||
+      unwrap(await supabase.from("bookings").select("seat_code").eq("showtime_id", showtimeId)).map((r) => r.seat_code);
+    const sold = new Set(soldCodes);
     // taken = semua yang tidak bisa dipilih: terjual, sedang ditahan pembeli lain (10 menit), atau ditutup admin
     return { showtime, sold, extra, taken: new Set([...sold, ...extra.held, ...extra.closed]) };
   }, [showtimeId]);
@@ -248,11 +251,11 @@ export default function Seats() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [showtimeId]);
 
-  // kursi yang sedang ditahan pembeli lain tidak dikirim lewat Realtime: segarkan tiap 15 detik selama halaman terlihat
+  // kursi yang sedang ditahan pembeli lain tidak dikirim lewat Realtime: segarkan tiap 10 detik selama halaman terlihat
   useEffect(() => {
     const t = setInterval(() => {
       if (!document.hidden) reload();
-    }, 15000);
+    }, 10000);
     return () => clearInterval(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [showtimeId]);
@@ -287,11 +290,13 @@ export default function Seats() {
       setNotice("");
       return;
     }
-    if (selected.length + group.length > MAX_SEATS) {
+    if (selected.length + group.length > limit) {
       setNotice(
         bundle
-          ? `${bundle.name} satu paket ${group.length} kursi, melebihi batas ${MAX_SEATS} kursi per pesanan.`
-          : `Maksimal ${MAX_SEATS} kursi per pesanan.`,
+          ? `${bundle.name} satu paket ${group.length} kursi, melebihi batas ${limit} kursi per pesanan.`
+          : swap
+            ? `Pesananmu ${limit} kursi. Lepas satu kursi dulu untuk menggantinya.`
+            : `Maksimal ${MAX_SEATS} kursi per pesanan.`,
       );
       return;
     }
@@ -311,8 +316,8 @@ export default function Seats() {
       setNotice(`Isi jumlah tiket dengan angka 1-${MAX_SEATS}.`);
       return;
     }
-    if (n > MAX_SEATS) {
-      setNotice(`Maksimal ${MAX_SEATS} kursi per pesanan.`);
+    if (n > limit) {
+      setNotice(`Maksimal ${limit} kursi per pesanan.`);
       return;
     }
     const result = findBestSeats(n, new Set([...taken, ...kursiPaket(layout), ...extra.wheelchair])); // kursi paket tidak ikut dipilihkan otomatis
@@ -354,8 +359,8 @@ export default function Seats() {
       return;
     }
     const all = lengkapiPaket(layout, codes); // kursi paket ikut dipilih lengkap
-    if (all.length > MAX_SEATS) {
-      setNotice(`Maksimal ${MAX_SEATS} kursi per pesanan.`);
+    if (all.length > limit) {
+      setNotice(`Maksimal ${limit} kursi per pesanan.`);
       return;
     }
     if (all.length > codes.length) {
@@ -368,6 +373,22 @@ export default function Seats() {
     setSelected(sortSeats(codes));
     setTyped("");
     setNotice("");
+  }
+
+  async function applySwap() {
+    if (selected.length !== swapCount) {
+      setNotice(`Pilih tepat ${swapCount} kursi, sama dengan pesanan lamamu.`);
+      return;
+    }
+    setSwapping(true);
+    const { error: err } = await supabase.rpc("reschedule_booking", { p_code: swap, p_showtime: Number(showtimeId), p_seats: selected });
+    setSwapping(false);
+    if (err) {
+      setNotice(rpcText(err));
+      reload();
+      return;
+    }
+    navigate(`/tiket/${swap}`, { replace: true, state: { swapped: true } });
   }
 
   const cols = Array.from({ length: COLS }, (_, i) => i + 1);
@@ -536,10 +557,17 @@ export default function Seats() {
                   ? "Belum ada kursi dipilih"
                   : `Kursi: ${sortSeats(selected).join(", ")}`}
               </p>
-              <p className="tnum text-2xl font-extrabold leading-tight">
-                {rupiah(total)}
-              </p>
+              {swap ? (
+                <p className="font-bold">Ganti jadwal {swap}: {selected.length} dari {swapCount} kursi</p>
+              ) : (
+                <p className="tnum text-2xl font-extrabold leading-tight">{rupiah(total)}</p>
+              )}
             </div>
+{swap ? (
+              <button type="button" disabled={swapping || selected.length === 0} onClick={applySwap} className={`${btnPrimary} lg:w-full`}>
+                {swapping ? "Menyimpan…" : "Pakai jadwal ini"}
+              </button>
+            ) : (
             <button
               type="button"
               disabled={selected.length === 0}
@@ -552,6 +580,7 @@ export default function Seats() {
             >
               Lanjut
             </button>
+            )}
           </div>
           <LoginNote />
         </div>

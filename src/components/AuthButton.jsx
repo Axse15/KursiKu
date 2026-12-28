@@ -47,7 +47,7 @@ function AvatarImage({ src, name, size, square }) {
 export default function AuthButton() {
   const { enabled, user, loading, authError, clearError, signOut } = useAuth();
   const { profile } = useProfile();
-  const { admin } = useIsAdmin();
+  const { admin, staff } = useIsAdmin();
   const { pathname } = useLocation();
   const [open, setOpen] = useState(false);
   const wrapRef = useRef(null);
@@ -137,9 +137,9 @@ export default function AuthButton() {
               <Link to="/favorit" className={item}>
                 Film favorit
               </Link>
-              {admin && (
+              {(admin || staff) && (
                 <Link to="/admin" className={`${item} bg-tile-lilac`}>
-                  Panel admin
+                  {admin ? "Panel admin" : "Panel petugas"}
                 </Link>
               )}
               <button

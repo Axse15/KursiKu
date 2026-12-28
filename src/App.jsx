@@ -15,30 +15,31 @@ import { CinemaProvider } from "./lib/cinema";
 import HomeGate from "./components/HomeGate";
 import ScanNotifier from "./components/ScanNotifier";
 import Movie from "./pages/Movie";
-import Seats from "./pages/Seats";
-import Checkout from "./pages/Checkout";
-import Ticket from "./pages/Ticket";
-import History from "./pages/History";
-import Profile from "./pages/Profile";
-import Promo from "./pages/Promo";
 import NowShowing from "./pages/NowShowing";
 import ComingSoon from "./pages/ComingSoon";
-import Cinemas from "./pages/Cinemas";
-import CinemaDetail from "./pages/CinemaDetail";
-import SearchPage from "./pages/SearchPage";
-import Login from "./pages/Login";
-import Register from "./pages/Register";
-import LupaSandi from "./pages/LupaSandi";
-import AturSandi from "./pages/AturSandi";
-import Terlaris from "./pages/Terlaris";
 import ScrollProgress from "./components/ScrollProgress";
 import Footer from "./components/Footer";
 import { SITE } from "./lib/site";
-import Info from "./pages/Info";
-import Favorites from "./pages/Favorites";
-import SeatTicket from "./pages/SeatTicket";
 
 // Panel admin dimuat hanya saat dibuka, supaya pembeli biasa tidak ikut mengunduh kodenya.
+const Seats = lazy(() => import("./pages/Seats"));
+const Checkout = lazy(() => import("./pages/Checkout"));
+const Ticket = lazy(() => import("./pages/Ticket"));
+const History = lazy(() => import("./pages/History"));
+const Profile = lazy(() => import("./pages/Profile"));
+const Promo = lazy(() => import("./pages/Promo"));
+const Cinemas = lazy(() => import("./pages/Cinemas"));
+const CinemaDetail = lazy(() => import("./pages/CinemaDetail"));
+const SearchPage = lazy(() => import("./pages/SearchPage"));
+const Login = lazy(() => import("./pages/Login"));
+const Register = lazy(() => import("./pages/Register"));
+const LupaSandi = lazy(() => import("./pages/LupaSandi"));
+const AturSandi = lazy(() => import("./pages/AturSandi"));
+const Terlaris = lazy(() => import("./pages/Terlaris"));
+const Info = lazy(() => import("./pages/Info"));
+const Favorites = lazy(() => import("./pages/Favorites"));
+const SeatTicket = lazy(() => import("./pages/SeatTicket"));
+const Reschedule = lazy(() => import("./pages/Reschedule"));
 const AdminApp = lazy(() => import("./admin/AdminApp"));
 
 // Menu utama: 5 pintu saja. Riwayat & Profil ada di menu akun (kanan atas), Coming soon ada di dalam halaman Film.
@@ -293,8 +294,21 @@ function ScrollManager() {
   return null;
 }
 
+// Judul tab browser per halaman. Halaman film memasang judul filmnya sendiri.
+const TITLES = [
+  ["/sedang-tayang", "Film sedang tayang"], ["/segera-hadir", "Film segera hadir"], ["/bioskop", "Bioskop"], ["/promo", "Promo"], ["/terlaris", "Film terlaris"],
+  ["/pilih-kursi", "Pilih kursi"], ["/checkout", "Pembayaran"], ["/tiket", "E-tiket"], ["/t/", "Tiket"], ["/riwayat", "Riwayat pesanan"], ["/favorit", "Film favorit"],
+  ["/ganti-jadwal", "Ganti jadwal"], ["/profil", "Profil"], ["/masuk", "Masuk"], ["/daftar", "Daftar"], ["/cari", "Cari"], ["/admin", "Panel admin"],
+  ["/faq", "Pertanyaan umum"], ["/tentang", "Tentang kami"], ["/syarat", "Syarat penggunaan"], ["/privasi", "Kebijakan privasi"], ["/kontak", "Hubungi kami"],
+];
+
 export default function App() {
   const location = useLocation();
+  useEffect(() => {
+    if (location.pathname.startsWith("/film/")) return;
+    const t = TITLES.find(([p]) => location.pathname.startsWith(p))?.[1];
+    document.title = t ? `${t} | KursiKu` : "KursiKu - Pesan Tiket Bioskop";
+  }, [location.pathname]);
 
   if (!isConfigured) {
     return (
@@ -326,6 +340,7 @@ export default function App() {
             {/* key = alamat halaman: error di satu halaman hilang saat pindah halaman, dan isi halaman baru masuk dengan animasi */}
             <div key={location.pathname} className="route-in">
             <ErrorBoundary>
+              <Suspense fallback={<Skeleton className="h-96" />}>
               <Routes>
                 <Route path="/" element={<HomeGate />} />
                 <Route path="/film/:id" element={<Movie />} />
@@ -347,6 +362,7 @@ export default function App() {
                 />
                 <Route path="/tiket/:code" element={<Ticket />} />
                 <Route path="/t/:token" element={<SeatTicket />} />
+                <Route path="/ganti-jadwal/:code" element={<Reschedule />} />
                 <Route path="/riwayat" element={<History />} />
                 <Route
                   path="/admin/*"
@@ -385,6 +401,7 @@ export default function App() {
                 />
                 <Route path="*" element={<NotFound />} />
               </Routes>
+              </Suspense>
             </ErrorBoundary>
             </div>
           </Layout>

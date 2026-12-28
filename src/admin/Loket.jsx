@@ -1,18 +1,17 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { rupiah, ROWS, ROWS_FROM_SCREEN, COLS, AISLE_AFTER, PREMIUM_ROWS } from "../lib/config";
-import { call } from "../lib/admin";
+import { adminError, call } from "../lib/admin";
 import { useAsync } from "../lib/useAsync";
 import { useAuth } from "../lib/auth";
 import { supabase, unwrap } from "../lib/supabase";
-import { makeCode } from "../lib/booking";
 import { SITE } from "../lib/site";
 import { cinemaCoords } from "../lib/geo";
 import { CITIES, SHARE_REAL, fmtKm, hash100, haversineKm, realKey, saveRealCinema } from "../lib/nearby";
 import { useRealCinemas } from "../lib/useRealCinemas";
 import { isPremium, seatCode, seatPrice, sortSeats } from "../lib/seats";
 import { kelasBioskop, kelasKursi, kursiTerkunci, lengkapiPaket, namaTingkat } from "../lib/kursi";
-import { saveMeta, seatState as fetchSeatState } from "../lib/extra";
+import { seatState as fetchSeatState } from "../lib/extra";
 import { Empty, ErrorBox, Field, Flash, Page, Skeleton, btnGhost, btnPrimary, cardFlat, inputCls } from "./kit";
 
 // Penjualan di loket: kasir menjual kursi lewat panel admin ini. Kursinya disimpan di tabel pesanan YANG SAMA
@@ -219,9 +218,12 @@ export default function Loket() {
     if (!showtimeId) return;
     try {
       const showtime = unwrap(await supabase.from("showtimes").select("*").eq("id", showtimeId).maybeSingle());
-      const rows = unwrap(await supabase.from("bookings").select("seat_code, customer_name").eq("showtime_id", showtimeId));
+      const r = await supabase.rpc("loket_seats", { p_showtime: Number(showtimeId) }); // { E5: "online" | "loket" }
+      const rows = r.error
+        ? unwrap(await supabase.from("bookings").select("seat_code, customer_name").eq("showtime_id", showtimeId)).map((x) => [x.seat_code, isLoket(x.customer_name) ? "loket" : "online"])
+        : Object.entries(r.data);
       const extra = await fetchSeatState(showtimeId); // ditahan pembeli online yang sedang membayar, atau ditutup
-      setSeatState({ loading: false, error: "", showtime, taken: new Map([...[...extra.held, ...extra.closed].map((c) => [c, "off"]), ...rows.map((r) => [r.seat_code, isLoket(r.customer_name) ? "loket" : "online"])]) });
+      setSeatState({ loading: false, error: "", showtime, taken: new Map([...[...extra.held, ...extra.closed].map((c) => [c, "off"]), ...rows]) });
     } catch (e) {
       setSeatState((s) => ({ ...s, loading: false, error: e.message }));
     }
@@ -256,19 +258,15 @@ export default function Loket() {
     if (!user || !showtime || chosen.length === 0) return;
     setBusy(true);
     setFlash(null);
-    const code = makeCode();
-    const name = (buyer.trim() || "Pembeli").slice(0, 30 - PREFIX.length);
-    const rows = chosen.map((seat_code) => ({
-      booking_code: code,
-      showtime_id: Number(showtimeId),
-      seat_code,
-      customer_name: PREFIX + name,
-      user_id: user.id,
-      promo_code: null,
-      deal_percent: 0, // harga loket = harga normal; tidak ada diskon film atau promo
-    }));
-    // Satu insert = satu transaksi: kalau satu kursi sudah terjual, SEMUA ditolak.
-    const { error } = await supabase.from("bookings").insert(rows);
+    // Satu transaksi di database: kalau satu kursi sudah terjual, SEMUA ditolak. Pesanan loket tidak dimiliki akun mana pun.
+    const { data: code, error } = await supabase.rpc("loket_sell", {
+      p_showtime: Number(showtimeId),
+      p_seats: chosen,
+      p_name: buyer.trim(),
+      p_method: pay,
+      p_venue: picked?.cinema_name || null,
+      p_brand: picked?.cinema_brand || null,
+    });
     setBusy(false);
     if (error) {
       if (error.code === "23505" || /seat_held|seat_closed/.test(error.message || "")) {
@@ -278,11 +276,10 @@ export default function Loket() {
       } else if (error.code === "42501") {
         setFlash({ kind: "err", text: "Database menolak penjualan dari akun ini (izin). Tidak ada yang tersimpan." });
       } else {
-        setFlash({ kind: "err", text: "Gagal menyimpan penjualan: " + error.message });
+        setFlash({ kind: "err", text: "Gagal menyimpan penjualan: " + adminError(error) });
       }
       return;
     }
-    await saveMeta(code, picked ? { name: picked.cinema_name, brand: picked.cinema_brand || null } : null, pay);
     setRecapTick((n) => n + 1);
     setSold({ code, seats: chosen, total });
     setSelected([]);

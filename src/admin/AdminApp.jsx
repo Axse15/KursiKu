@@ -26,6 +26,7 @@ import Showtimes from "./Showtimes";
 import AdminCinemas from "./AdminCinemas";
 import Users from "./Users";
 import Log from "./Log";
+import Vouchers from "./Vouchers";
 import Snacks from "./Snacks";
 import SeatMarks from "./SeatMarks";
 import AdminReviews from "./AdminReviews";
@@ -51,6 +52,7 @@ const GROUPS = [
       { to: "/admin/bioskop", label: "Bioskop", icon: "pin" },
       { to: "/admin/kursi", label: "Kursi", icon: "grid" },
       { to: "/admin/makanan", label: "Makanan", icon: "tag" },
+      { to: "/admin/voucher", label: "Voucher", icon: "tag" },
       { to: "/admin/ulasan", label: "Ulasan", icon: "inbox" },
       { to: "/admin/promo", label: "Promo", icon: "tag" },
     ],
@@ -80,6 +82,7 @@ const MORE = [
   { to: "/admin/bioskop", label: "Bioskop", icon: "pin" },
   { to: "/admin/kursi", label: "Kursi", icon: "grid" },
   { to: "/admin/makanan", label: "Makanan", icon: "tag" },
+  { to: "/admin/voucher", label: "Voucher", icon: "tag" },
   { to: "/admin/ulasan", label: "Ulasan", icon: "inbox" },
   { to: "/admin/promo", label: "Promo", icon: "tag" },
   { to: "/admin/pengguna", label: "Pengguna", icon: "users" },
@@ -103,7 +106,7 @@ function Logo() {
   );
 }
 
-function Brand() {
+function Brand({ label = "Panel admin" }) {
   return (
     <div className="flex items-center gap-2.5">
       <Logo />
@@ -111,7 +114,7 @@ function Brand() {
         <p className="font-display text-lg font-extrabold tracking-tight">
           KursiKu
         </p>
-        <p className="text-xs font-bold text-muted">Panel admin</p>
+        <p className="text-xs font-bold text-muted">{label}</p>
       </div>
     </div>
   );
@@ -311,6 +314,35 @@ function BottomBar({ onMore, moreOpen }) {
   );
 }
 
+// Panel petugas: hanya pindai tiket dan loket. Batasnya dijaga database (gate_*, loket_*), bukan oleh menu ini.
+function StaffPanel() {
+  const { pathname } = useLocation();
+  const tab = (to, label) => (
+    <Link to={to} aria-current={pathname === to ? "page" : undefined} className={`inline-flex min-h-11 items-center rounded-xl border-2 px-4 text-sm font-bold ${pathname === to ? "border-edge bg-tile-yellow" : "border-line-strong bg-panel"}`}>
+      {label}
+    </Link>
+  );
+  return (
+    <div className="mx-auto min-h-screen max-w-6xl px-4 pb-10 pt-4">
+      <header className="mb-6 flex flex-wrap items-center justify-between gap-3">
+        <Brand label="Panel petugas" />
+        <nav aria-label="Menu petugas" className="flex flex-wrap gap-2">
+          {tab("/admin/validasi", "Pindai tiket")}
+          {tab("/admin/loket", "Loket")}
+          <Link to="/" className="inline-flex min-h-11 items-center px-2 text-sm font-bold underline">Lihat situs</Link>
+        </nav>
+      </header>
+      <main>
+        <Routes>
+          <Route path="validasi" element={<CheckIn staff />} />
+          <Route path="loket" element={<Loket />} />
+          <Route path="*" element={<Navigate to="/admin/validasi" replace />} />
+        </Routes>
+      </main>
+    </div>
+  );
+}
+
 function Gate({ children }) {
   return (
     <main className="grid min-h-screen place-items-center p-4">
@@ -322,7 +354,7 @@ function Gate({ children }) {
 // Penjaga halaman: tamu diajak masuk, akun biasa ditolak. Pemeriksaan sebenarnya ada di database (setiap fungsi admin_* memeriksa peran).
 export default function AdminApp() {
   const { user, loading } = useAuth();
-  const { admin, checking } = useIsAdmin();
+  const { admin, staff, checking } = useIsAdmin();
   const [more, setMore] = useState(false);
 
   if (loading || checking) {
@@ -349,6 +381,8 @@ export default function AdminApp() {
       </Gate>
     );
   }
+
+  if (staff) return <StaffPanel />;
 
   if (!admin) {
     return (
@@ -403,6 +437,7 @@ export default function AdminApp() {
             <Route path="analisis" element={<Analysis />} />
             <Route path="kursi" element={<SeatMarks />} />
             <Route path="makanan" element={<Snacks />} />
+            <Route path="voucher" element={<Vouchers />} />
             <Route path="ulasan" element={<AdminReviews />} />
             <Route path="promo" element={<Promos />} />
             <Route path="film" element={<Films />} />

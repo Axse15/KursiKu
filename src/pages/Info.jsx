@@ -51,6 +51,8 @@ const FAQ = [
   ['Bagaimana poin bekerja?', `Kamu mendapat ${POINTS_PER_SEAT} poin untuk setiap kursi yang dibeli. 1 poin bernilai Rp${POINT_VALUE} potongan. Poin bisa ditukar mulai ${MIN_REDEEM} poin dan menutup paling banyak setengah dari total pembayaran.`],
   ['Bagaimana cara menunjukkan tiket?', 'Buka tiketmu dari menu Riwayat dan tunjukkan kode QR-nya ke petugas di pintu masuk. Kode QR hanya berlaku sekali pindai.'],
   ['Bisakah pesanan dibatalkan?', 'Bisa, dari halaman tiket, paling lambat 2 jam sebelum film tayang dan selama tiket belum dipindai. Permintaan disetujui admin. Setelah disetujui, kursi dibebaskan dan poin yang kamu pakai dikembalikan.'],
+  ['Bisakah ganti jadwal tanpa membatalkan?', 'Bisa sekali per pesanan, paling lambat 2 jam sebelum tayang, untuk film dan bioskop yang sama. Harga kursi baru tidak boleh lebih mahal, dan selisih harga yang lebih murah tidak dikembalikan.'],
+  ['Apa itu level member?', 'Level dihitung dari tiket yang kamu beli dalam 12 bulan terakhir: Perak mulai 10 tiket (12 poin per kursi) dan Emas mulai 25 tiket (15 poin per kursi).'],
   ['Kenapa kursi tertentu tidak bisa dipilih?', 'Kursi itu sudah dipesan, sedang dibayar orang lain, ditutup sementara, atau bagian dari paket kursi (mis. kursi berdua dan box) yang harus dipilih bersamaan.'],
 ]
 
@@ -138,7 +140,7 @@ function Privasi() {
       />
       <H>Kendali atas datamu</H>
       <P>
-        Nama dan preferensi bisa kamu ubah di halaman <Link to="/profil" className="font-semibold text-accent-ink underline">Profil</Link>. Riwayat pesanan tersimpan di akunmu agar tiket dan poin tetap bisa diperiksa.
+        Nama dan preferensi bisa kamu ubah di halaman <Link to="/profil" className="font-semibold text-accent-ink underline">Profil</Link>. Riwayat pesanan tersimpan di akunmu agar tiket dan poin tetap bisa diperiksa. Akunmu bisa dihapus permanen di bagian bawah halaman Profil; pesanan lama tetap disimpan tanpa nama.
         {SITE.email && (
           <>
             {' '}Untuk permintaan lain terkait datamu, hubungi <a className="font-semibold text-accent-ink underline" href={`mailto:${SITE.email}`}>{SITE.email}</a>.

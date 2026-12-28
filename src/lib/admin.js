@@ -41,12 +41,17 @@ const FIELD = {
   lat: "Lintang (-90 sampai 90)",
   lon: "Bujur (-180 sampai 180)",
   delta: "Jumlah poin",
+  voucher_points: "Poin (10 sampai 1000)",
+  quota: "Kuota",
+  seats: "Kursi",
   note: "Alasan (3 sampai 120 huruf)",
   reason: "Alasan",
 };
 
 const MESSAGES = {
   admin_only: "Akun ini bukan admin.",
+  staff_only: "Akun ini bukan admin atau petugas.",
+  admin_cannot_buy: "Akun admin tidak bisa membeli. Jalankan supabase-v31 supaya penjualan loket berfungsi.",
   admin_self: "Kamu tidak bisa mencabut akses admin akunmu sendiri.",
   promo_exists: "Kode promo itu sudah ada. Pakai kode lain.",
   promo_not_found: "Promo tidak ditemukan.",
@@ -86,7 +91,7 @@ export function adminError(err) {
   for (const [code, text] of Object.entries(MESSAGES))
     if (raw.includes(code)) return text;
   if (/could not find the function|schema cache|does not exist/i.test(raw))
-    return "Fungsi admin belum ada di database. Jalankan file SQL terbaru (supabase-v25 lalu supabase-v26) di Supabase SQL Editor.";
+    return "Fungsi admin belum ada di database. Jalankan file SQL terbaru (supabase-v31-tahap2b.sql) di Supabase SQL Editor.";
   if (/failed to fetch|network|load failed/i.test(raw))
     return "Tidak bisa terhubung ke server. Periksa koneksi internetmu.";
   if (/jwt|not authenticated|permission denied/i.test(raw))
@@ -105,6 +110,14 @@ export async function call(name, args = {}) {
   return data;
 }
 
+// Peran akun: "admin", "staff" (petugas), atau null. my_role ada sejak supabase-v31; sebelum itu hanya is_admin.
+async function fetchRole() {
+  const r = await supabase.rpc("my_role");
+  if (!r.error) return r.data || null;
+  const a = await supabase.rpc("is_admin");
+  return !a.error && a.data === true ? "admin" : null;
+}
+
 // Status admin per akun, diingat selama halaman terbuka supaya menu akun dan penjaga halaman tidak bertanya dua kali.
 const known = new Map();
 
@@ -117,8 +130,8 @@ export function useIsAdmin() {
   useEffect(() => {
     if (!uid || known.has(uid)) return undefined;
     let dead = false;
-    supabase.rpc("is_admin").then(({ data, error }) => {
-      known.set(uid, !error && data === true);
+    fetchRole().then((role) => {
+      known.set(uid, role);
       if (!dead) bump((n) => n + 1);
     });
     return () => {
@@ -126,10 +139,10 @@ export function useIsAdmin() {
     };
   }, [uid]);
 
-  if (loading) return { admin: false, checking: true };
-  if (!uid) return { admin: false, checking: false };
-  if (!known.has(uid)) return { admin: false, checking: true };
-  return { admin: known.get(uid), checking: false };
+  if (loading) return { admin: false, staff: false, checking: true };
+  if (!uid) return { admin: false, staff: false, checking: false };
+  if (!known.has(uid)) return { admin: false, staff: false, checking: true };
+  return { admin: known.get(uid) === "admin", staff: known.get(uid) === "staff", checking: false };
 }
 
 // Setelah keluar, jangan simpan status akun lama.

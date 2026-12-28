@@ -14,6 +14,7 @@ import {
 } from "./kit";
 import { OrderDetail } from "./Orders";
 import { isMissing } from "../lib/extra";
+import SnackLines from "./SnackLines";
 
 // gate_scan / gate_undo (supabase-v26) mengenali tiket satu pesanan dan tiket satu kursi. Belum terpasang: pakai fungsi lama.
 const gate = (name, old, args) => call(name, args).catch((e) => {
@@ -55,7 +56,7 @@ const VERDICT = {
 
 // Validasi tiket di pintu masuk. Tiga cara: pemindai barcode/QR bawaan (kolom isian selalu terfokus, jadi
 // "ketikan" pemindai langsung bekerja), kamera HP, atau mengetik kodenya.
-export default function CheckIn() {
+export default function CheckIn({ staff = false }) {
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [res, setRes] = useState(null);
@@ -291,13 +292,18 @@ export default function CheckIn() {
                           Batalkan (salah pindai)
                         </button>
                       )}
-                      <button
-                        type="button"
-                        onClick={() => setDetail(o.booking_code)}
-                        className={btnSmall}
-                      >
-                        Lihat detail pesanan
-                      </button>
+                      {!staff && (
+                        <button
+                          type="button"
+                          onClick={() => setDetail(o.booking_code)}
+                          className={btnSmall}
+                        >
+                          Lihat detail pesanan
+                        </button>
+                      )}
+                    </div>
+                    <div className="mt-4">
+                      <SnackLines key={o.booking_code} code={o.booking_code} onError={setError} />
                     </div>
                   </>
                 )}
@@ -317,7 +323,7 @@ export default function CheckIn() {
               <li>Kode berawalan KKT adalah tiket untuk satu kursi saja.</li>
               <li>
                 Salah pindai? Pakai &ldquo;Batalkan&rdquo; di hasil pemindaian
-                atau di detail pesanan.
+                {staff ? "." : " atau di detail pesanan."}
               </li>
             </ul>
           </Card>

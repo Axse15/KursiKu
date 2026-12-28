@@ -17,7 +17,7 @@ import { BANKS, METHODS, newPayment } from '../lib/payment'
 import PaymentPanel from '../components/PaymentPanel'
 import { Empty, ErrorBox, Skeleton, btnGhost, btnPrimary, fieldCls, pageTitleCls } from '../components/ui'
 import { SITE } from '../lib/site'
-import { holdSeats, loadSnacks, releaseSeats, saveMeta } from '../lib/extra'
+import { holdSeats, loadSnacks, releaseSeats, saveMeta, useLevel } from '../lib/extra'
 import SnackPicker from '../components/SnackPicker'
 import { fmtCountdown } from '../lib/payment'
 
@@ -130,6 +130,7 @@ export default function Checkout() {
   // poin: ptsWanted = yang diminta pembeli; yang benar-benar dipakai dibatasi saldo dan 50% tagihan (lihat pointsUsed di bawah)
   const { data: pts, reload: reloadPoints } = usePoints()
   const [ptsWanted, setPtsWanted] = useState(0)
+  const earned = pointsEarned(seats.length) + seats.length * (useLevel()?.bonus || 0) // bonus level member
 
   // makanan dan minuman (supabase-v26); menu kosong = bagiannya tidak tampil
   const { data: menu } = useAsync(loadSnacks, [])
@@ -336,7 +337,7 @@ export default function Checkout() {
       const { error: snackError } = await supabase.rpc('order_snacks', { p_code: code, p_items: snackItems.map((s) => ({ id: s.id, qty: s.qty })) })
       snackFailed = !!snackError
     }
-    navigate(`/tiket/${code}`, { replace: true, state: { earned: pointsEarned(seats.length), snackFailed } })
+    navigate(`/tiket/${code}`, { replace: true, state: { earned, snackFailed } })
   }
 
   if (conflict) {
@@ -414,7 +415,7 @@ export default function Checkout() {
         </p>
         {user && (
           <p className="mt-2 text-xs text-muted">
-            Kamu akan dapat <strong className="tnum">+{pointsEarned(seats.length)} poin</strong> dari pesanan ini.
+            Kamu akan dapat <strong className="tnum">+{earned} poin</strong> dari pesanan ini.
           </p>
         )}
       </div>

@@ -8,7 +8,7 @@ import { cinemaLabel, fmtDate, fmtTime, fmtWhen } from "../lib/config";
 import { sortSeats } from "../lib/seats";
 import { kelompokKelas, studioLabel } from "../lib/kursi";
 import { classCinema } from "../lib/venue";
-import { useVenues } from "../lib/extra";
+import { ticketRows, useVenues } from "../lib/extra";
 import {
   Chip,
   Empty,
@@ -44,13 +44,19 @@ export default function History() {
       return q.in("booking_code", codes);
     };
     if (!user && codes.length === 0) return [];
-    const rows = unwrap(
-      await scope(supabase.from("bookings").select(BOOKING_SELECT)),
-    );
+    // supabase-v31: pesanan akun dibaca langsung, tiket lama di browser ini lewat kodenya. Sebelum itu: satu pencarian gabungan.
+    const byCode = await ticketRows(codes);
+    let rows;
+    if (byCode) {
+      const own = user ? unwrap(await supabase.from("bookings").select(BOOKING_SELECT).eq("user_id", user.id)) : [];
+      const have = new Set(own.map((r) => r.booking_code));
+      rows = [...own, ...byCode.filter((r) => !have.has(r.booking_code))];
+    } else rows = unwrap(await scope(supabase.from("bookings").select(BOOKING_SELECT)));
 
     // Tiket yang sudah dipindai di pintu masuk. Kolom checked_in_at baru ada setelah supabase-v12.sql, jadi dibaca terpisah
     // dan kegagalannya diabaikan (riwayat tetap tampil, hanya tanpa tanda).
     const scanned = {};
+    for (const r of byCode || []) if (r.checked_in_at) scanned[r.booking_code] = r.checked_in_at;
     try {
       const r = await scope(
         supabase

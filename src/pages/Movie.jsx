@@ -59,6 +59,10 @@ export default function Movie() {
     return { movie, showtimes }
   }, [id])
 
+  useEffect(() => {
+    if (data?.movie) document.title = `${data.movie.title} | KursiKu`
+  }, [data?.movie])
+
   if (error) return <ErrorBox message={error} onRetry={reload} />
   if (loading && !data) {
     return (

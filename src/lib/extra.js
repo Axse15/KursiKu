@@ -165,3 +165,52 @@ export async function snackOrder(code) {
   const { data, error } = await supabase.rpc('snack_order_for', { p_code: code })
   return error ? null : data
 }
+
+// ---------- supabase-v31 ----------
+// Baris pesanan lewat kode booking (bentuknya sama dengan BOOKING_SELECT). null = fungsinya belum ada di database.
+export async function ticketRows(codes) {
+  if (codes.length === 0) return []
+  const { data, error } = await supabase.rpc('ticket_rows', { p_codes: codes.slice(0, 50) })
+  if (error) {
+    if (isMissing(error)) return null
+    throw error
+  }
+  return data
+}
+
+// { tickets, bonus, name, next } atau null (belum login / fungsi belum ada)
+export function useLevel() {
+  const { user } = useAuth()
+  const [level, setLevel] = useState(null)
+  useEffect(() => {
+    let dead = false
+    setLevel(null)
+    if (user) supabase.rpc('my_level').then(({ data, error }) => !dead && setLevel(error ? null : data), () => {})
+    return () => {
+      dead = true
+    }
+  }, [user?.id])
+  return level
+}
+
+const RPC_TEXT = {
+  reschedule_not_owner: 'Masuk dengan akun yang membeli tiket ini untuk mengganti jadwalnya.',
+  reschedule_once: 'Jadwal pesanan ini sudah pernah diganti. Setiap pesanan hanya bisa diganti sekali.',
+  reschedule_refund: 'Pembatalan pesanan ini sedang ditinjau, jadi jadwalnya tidak bisa diganti.',
+  reschedule_used: 'Tiket ini sudah dipakai masuk.',
+  reschedule_late: 'Batas ganti jadwal (2 jam sebelum tayang) sudah lewat.',
+  reschedule_price: 'Harga kursi baru lebih mahal dari pesananmu. Pilih jadwal atau kelas kursi yang harganya sama atau lebih murah.',
+  showtime_not_found: 'Jadwal ini sudah tidak tersedia.',
+  seat_held: 'Kursi itu sedang dibayar orang lain. Pilih kursi lain.',
+  seat_closed: 'Kursi itu ditutup. Pilih kursi lain.',
+  duplicate: 'Kursi itu baru saja terjual. Pilih kursi lain.',
+  referral_unknown: 'Kode ajakan tidak ditemukan, atau itu kodemu sendiri.',
+  referral_closed: 'Kode ajakan hanya untuk akun baru (30 hari pertama) yang belum pernah menonton.',
+  voucher_unknown: 'Kode voucher salah atau sudah tidak berlaku.',
+  voucher_used: 'Voucher ini sudah kamu pakai.',
+  voucher_quota: 'Kuota voucher ini sudah habis.',
+  delete_has_ticket: 'Kamu masih punya tiket yang belum dipakai. Gunakan atau batalkan dulu sebelum menghapus akun.',
+  delete_staff: 'Akun admin dan petugas tidak bisa dihapus dari sini.',
+  account_blocked: 'Akunmu sedang dibatasi.',
+}
+export const rpcText = (err) => Object.entries(RPC_TEXT).find(([k]) => String(err?.message || '').includes(k))?.[1] || 'Gagal memproses. Coba lagi.'

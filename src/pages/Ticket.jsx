@@ -7,7 +7,7 @@ import { cinemaLabel, fmtDate, fmtTime, rupiah } from "../lib/config";
 import { sortSeats } from "../lib/seats";
 import { kelompokKelas, studioLabel } from "../lib/kursi";
 import { classCinema } from "../lib/venue";
-import { snackOrder, useFormats, useVenues } from "../lib/extra";
+import { snackOrder, ticketRows, useFormats, useVenues } from "../lib/extra";
 import SeatQr from "../components/SeatQr";
 import ShareButton from "../components/ShareButton";
 import { orderTotals } from "../lib/order";
@@ -43,6 +43,7 @@ export default function Ticket() {
     reload,
   } = useAsync(
     async () =>
+      (await ticketRows([code])) ??
       unwrap(
         await supabase
           .from("bookings")
@@ -55,6 +56,8 @@ export default function Ticket() {
   // supaya tiket tetap tampil di database yang belum punya kolom itu.
   const { data: fetchedScan } = useAsync(async () => {
     // validasi menandai semua baris kursi satu pesanan sekaligus, jadi cukup membaca satu baris
+    const viaCode = await ticketRows([code]).catch(() => []);
+    if (viaCode) return viaCode[0]?.checked_in_at || null;
     const r = await supabase
       .from("bookings")
       .select("checked_in_at")
@@ -145,6 +148,11 @@ export default function Ticket() {
               Kamu dapat <strong className="tnum">+{earned} poin</strong>.
             </>
           )}
+        </p>
+      )}
+      {fromCheckout?.swapped && (
+        <p role="status" className="mx-auto mb-6 max-w-3xl rounded-xl border-2 border-ok/40 bg-ok-bg p-3 text-sm font-medium text-ok print:hidden">
+          Jadwal berhasil diganti. Kode dan QR tiketmu tetap sama. QR per orang yang sudah dikirim tidak berlaku lagi, jadi buat ulang.
         </p>
       )}
       {scanned && (
@@ -294,6 +302,13 @@ export default function Ticket() {
         </section>
       )}
       {seats.length > 1 && !scanned && <SeatQr code={code} title={showtime.movies.title} />}
+      {rows[0].mine && !scanned && new Date(showtime.starts_at) - Date.now() > 2 * 3600 * 1000 && (
+        <section aria-labelledby="ganti-tiket" className="nb-flat mx-auto mt-6 max-w-3xl p-4 print:hidden">
+          <h2 id="ganti-tiket" className="font-display text-lg font-extrabold">Ganti jadwal</h2>
+          <p className="mt-1 text-sm text-ink-2">Pindah ke jam atau hari lain tanpa membatalkan. Bisa sekali, paling lambat 2 jam sebelum tayang.</p>
+          <Link to={`/ganti-jadwal/${code}`} className={`${btnGhost} mt-3`}>Pilih jadwal lain</Link>
+        </section>
+      )}
       <RefundBox code={code} />
     </section>
   );

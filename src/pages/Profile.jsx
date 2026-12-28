@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { supabase, unwrap } from "../lib/supabase";
 import { useAsync } from "../lib/useAsync";
 import { displayName, providerOf, rememberReturn, useAuth } from "../lib/auth";
-import { useProfile } from "../lib/profile";
+import { avatarPath, useProfile } from "../lib/profile";
 import { useCinema } from "../lib/cinema";
 import { rupiah } from "../lib/config";
 import { orderTotals } from "../lib/order";
@@ -16,6 +16,7 @@ import {
 import { usePoints } from "../lib/usePoints";
 import { usePromoMap } from "../lib/usePromos";
 import AvatarUploader from "../components/AvatarUploader";
+import MemberCards, { DeleteAccount } from "../components/MemberCards";
 import {
   Empty,
   ErrorBox,
@@ -239,7 +240,9 @@ function PointsCard() {
                 </span>{" "}
                 {e.kind === "adjust"
                   ? e.note
-                    ? `Penyesuaian admin: ${e.note}`
+                    ? /^(Hadiah|Voucher|Pesanan) /.test(e.note)
+                      ? e.note
+                      : `Penyesuaian admin: ${e.note}`
                     : "Penyesuaian dari admin"
                   : e.kind === "earn"
                     ? "Dapat dari "
@@ -274,6 +277,7 @@ function PointsCard() {
 
 export default function Profile() {
   const { user, loading: authLoading, signOut } = useAuth();
+  const [pointsTick, setPointsTick] = useState(0); // voucher ditukar: muat ulang kartu poin
   const {
     profile,
     loading: profileLoading,
@@ -457,7 +461,7 @@ export default function Profile() {
         </section>
 
         <div className="lg:col-span-5">
-          <PointsCard />
+          <PointsCard key={pointsTick} />
         </div>
       </div>
 
@@ -487,6 +491,8 @@ export default function Profile() {
           </Link>
         </p>
       </section>
+
+      <MemberCards onPoints={() => setPointsTick((n) => n + 1)} />
 
       <form
         onSubmit={onSave}
@@ -698,6 +704,7 @@ export default function Profile() {
               Reset data diri
             </button>
           ))}
+        <DeleteAccount avatarPath={avatarPath(user.id)} />
       </section>
 
       <p className="text-xs text-faint">
