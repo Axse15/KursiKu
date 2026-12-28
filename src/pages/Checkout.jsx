@@ -17,7 +17,8 @@ import { BANKS, METHODS, newPayment } from '../lib/payment'
 import PaymentPanel from '../components/PaymentPanel'
 import { Empty, ErrorBox, Skeleton, btnGhost, btnPrimary, fieldCls, pageTitleCls } from '../components/ui'
 import { SITE } from '../lib/site'
-import { holdSeats, releaseSeats, saveMeta } from '../lib/extra'
+import { holdSeats, loadSnacks, releaseSeats, saveMeta } from '../lib/extra'
+import SnackPicker from '../components/SnackPicker'
 import { fmtCountdown } from '../lib/payment'
 
 // Kotak tukar poin di checkout. pts = null saat memuat atau kalau fungsi my_points belum ada (supabase-v10.sql belum dijalankan).
@@ -130,6 +131,10 @@ export default function Checkout() {
   const { data: pts, reload: reloadPoints } = usePoints()
   const [ptsWanted, setPtsWanted] = useState(0)
 
+  // makanan dan minuman (supabase-v26); menu kosong = bagiannya tidak tampil
+  const { data: menu } = useAsync(loadSnacks, [])
+  const [snackQty, setSnackQty] = useState({})
+
   // Kursi ditahan 10 menit sejak halaman ini terbuka (supabase-v25). heldUntil null = fitur belum ada di database.
   const [heldUntil, setHeldUntil] = useState(null)
   const [blocked, setBlocked] = useState(false)
@@ -182,7 +187,9 @@ export default function Checkout() {
   const maxPts = maxRedeem(balance, afterPromo)
   const pointsUsed = ptsWanted >= MIN_REDEEM && maxPts > 0 ? Math.min(ptsWanted, maxPts) : 0
   const pointsDiscount = pointsToRupiah(pointsUsed)
-  const total = afterPromo - pointsDiscount
+  const snackItems = (menu || []).filter((s) => snackQty[s.id] > 0).map((s) => ({ ...s, qty: snackQty[s.id] }))
+  const snackTotal = snackItems.reduce((n, s) => n + s.price * s.qty, 0)
+  const total = afterPromo - pointsDiscount + snackTotal
 
   async function applyCode() {
     const code = normalizeCode(promoInput)
@@ -323,7 +330,13 @@ export default function Checkout() {
     saveCode(code)
     saveBookingVenue(code, venue) // cadangan di browser ini
     await saveMeta(code, venue) // nama bioskop pilihan ikut tersimpan di database: tampil di perangkat lain dan di panel admin
-    navigate(`/tiket/${code}`, { replace: true, state: { earned: pointsEarned(seats.length) } })
+    // tiket sudah tersimpan; kalau makanannya gagal (mis. baru saja berhenti dijual), tiket tetap sah dan pembeli diberi tahu
+    let snackFailed = false
+    if (snackItems.length > 0) {
+      const { error: snackError } = await supabase.rpc('order_snacks', { p_code: code, p_items: snackItems.map((s) => ({ id: s.id, qty: s.qty })) })
+      snackFailed = !!snackError
+    }
+    navigate(`/tiket/${code}`, { replace: true, state: { earned: pointsEarned(seats.length), snackFailed } })
   }
 
   if (conflict) {
@@ -384,6 +397,16 @@ export default function Checkout() {
               </p>
             )}
           </div>
+        )}
+        {snackItems.length > 0 && (
+          <ul className="tnum mt-3 space-y-1 border-t border-line pt-3 text-sm">
+            {snackItems.map((s) => (
+              <li key={s.id} className="flex justify-between">
+                <span>{s.qty}× {s.name}</span>
+                <span>{rupiah(s.price * s.qty)}</span>
+              </li>
+            ))}
+          </ul>
         )}
         <p className={`mt-3 flex items-baseline justify-between ${dealDiscount > 0 || discount > 0 || pointsDiscount > 0 ? '' : 'border-t border-line pt-3'}`}>
           <span className="font-semibold">Total</span>
@@ -506,6 +529,8 @@ export default function Checkout() {
         wanted={ptsWanted}
         onChange={setPtsWanted}
       />
+
+      <SnackPicker menu={menu || []} qty={snackQty} onChange={setSnackQty} />
 
       <fieldset>
         <legend className="text-sm font-semibold text-ink-2">Metode pembayaran</legend>

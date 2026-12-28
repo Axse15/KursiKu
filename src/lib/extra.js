@@ -126,3 +126,42 @@ export async function boughtMovies(userId) {
   const seen = new Set() // satu pesanan = banyak baris kursi: hitung sekali
   return rows.filter((r) => r.showtimes?.movies && !seen.has(r.booking_code) && seen.add(r.booking_code)).map((r) => r.showtimes.movies)
 }
+
+// ---------- supabase-v26: format tayangan ----------
+// Sedikit barisnya, jadi dimuat sekali per kunjungan. formatOf({ id, movie_id }) -> "3D · Sub Indonesia" atau ''.
+let formats = null
+export const FORMATS = ['2D', '3D', 'IMAX']
+export const AUDIOS = ['Bahasa Indonesia', 'Sub Indonesia', 'Dub Indonesia', 'Sub Inggris']
+export function loadFormats(force = false) {
+  if (force) formats = null
+  formats ||= supabase
+    .from('show_formats')
+    .select('*')
+    .then(({ data }) => Object.fromEntries((data || []).map((r) => [`${r.scope}:${r.ref_id}`, r])), () => ({}))
+  return formats
+}
+export const formatRow = (map, s) => map?.[`showtime:${s.id}`] || map?.[`movie:${s.movie_id}`] || null
+export function useFormats() {
+  const [map, setMap] = useState(null)
+  useEffect(() => {
+    let dead = false
+    loadFormats().then((m) => !dead && setMap(m))
+    return () => {
+      dead = true
+    }
+  }, [])
+  return (s) => {
+    const r = formatRow(map, s)
+    return r ? [r.format, r.audio].filter(Boolean).join(' · ') : ''
+  }
+}
+
+// ---------- supabase-v26: makanan & minuman ----------
+export async function loadSnacks() {
+  const { data, error } = await supabase.from('snacks').select('id, name, price').order('id')
+  return error ? [] : data
+}
+export async function snackOrder(code) {
+  const { data, error } = await supabase.rpc('snack_order_for', { p_code: code })
+  return error ? null : data
+}

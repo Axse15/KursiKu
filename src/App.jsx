@@ -36,6 +36,7 @@ import Footer from "./components/Footer";
 import { SITE } from "./lib/site";
 import Info from "./pages/Info";
 import Favorites from "./pages/Favorites";
+import SeatTicket from "./pages/SeatTicket";
 
 // Panel admin dimuat hanya saat dibuka, supaya pembeli biasa tidak ikut mengunduh kodenya.
 const AdminApp = lazy(() => import("./admin/AdminApp"));
@@ -345,6 +346,7 @@ export default function App() {
                   }
                 />
                 <Route path="/tiket/:code" element={<Ticket />} />
+                <Route path="/t/:token" element={<SeatTicket />} />
                 <Route path="/riwayat" element={<History />} />
                 <Route
                   path="/admin/*"

@@ -12,6 +12,7 @@ import { fmtReleaseLong, isEnded, releaseInfo, untilLabel } from '../lib/release
 import { ageOf } from '../lib/age'
 import { useAuth } from '../lib/auth'
 import { useProfile } from '../lib/profile'
+import { useFormats } from '../lib/extra'
 import CinemaPicker from '../components/CinemaPicker'
 import NearbyCinemas from '../components/NearbyCinemas'
 import ReleaseTag from '../components/ReleaseTag'
@@ -30,6 +31,7 @@ export default function Movie() {
   const { cinemas, selected, select, loading: cinemaLoading } = useCinema()
   const { loading: authLoading } = useAuth()
   const { loading: profileLoading } = useProfile()
+  const formatOf = useFormats()
   const [day, setDay] = useState(null)
   const [trailerOpen, setTrailerOpen] = useState(false)
   // bioskop sungguhan (hasil peta) yang diklik di daftar "terdekat"; jadwalnya diambil dari cabang KursiKu terdekat
@@ -330,6 +332,7 @@ export default function Movie() {
                                   >
                                     <span className="tnum block text-lg font-semibold">{fmtTime(s.starts_at)}</span>
                                     <span className="block text-xs text-muted">{studioLabel(cinema, s.studio)}</span>
+                                    {formatOf(s) && <span className="block text-xs text-ink-2">{formatOf(s)}</span>}
                                     {pct > 0 && <span className="block text-xs text-faint line-through">{rupiah(s.price_regular)}</span>}
                                     <span className={`tnum block text-xs ${pct > 0 ? 'font-semibold text-accent-ink' : 'text-muted'}`}>
                                       {rupiah(dealPrice(s.price_regular, pct))}

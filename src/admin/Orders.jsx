@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { rupiah } from "../lib/config";
 import { call, fmtDateTime, num } from "../lib/admin";
-import { useVenues } from "../lib/extra";
+import { isMissing, useVenues } from "../lib/extra";
+import SnackLines from "./SnackLines";
 import { useAsync } from "../lib/useAsync";
 import {
   Badge,
@@ -53,7 +54,10 @@ export function OrderDetail({ code, onClose, onChanged }) {
 
   async function undo() {
     try {
-      await call("admin_undo_check_in", { p_code: code });
+      await call("gate_undo", { p_code: code }).catch((e) => {
+        if (isMissing({ message: e.raw })) return call("admin_undo_check_in", { p_code: code });
+        throw e;
+      });
       setFlash({ kind: "ok", text: "Validasi tiket dibatalkan." });
       reload();
       onChanged();
@@ -148,6 +152,8 @@ export function OrderDetail({ code, onClose, onChanged }) {
               halaman bayar.
             </p>
           </div>
+
+          <SnackLines code={code} onError={(text) => setFlash({ kind: "err", text })} />
 
           {data.points.length > 0 && (
             <div>

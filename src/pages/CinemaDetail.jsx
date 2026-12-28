@@ -3,6 +3,7 @@ import { Link, useLocation, useParams } from 'react-router-dom'
 import { supabase, unwrap } from '../lib/supabase'
 import { useAsync } from '../lib/useAsync'
 import { useCinema } from '../lib/cinema'
+import { useFormats } from '../lib/extra'
 import { cinemaCoords, useUserLocation } from '../lib/geo'
 import { SHARE_REAL, directionsUrl, fmtKm, hash100, haversineKm, loadRealCinema } from '../lib/nearby'
 import { dayKey, fmtDayChip, fmtTime, rupiah } from '../lib/config'
@@ -44,6 +45,7 @@ export default function CinemaDetail({ real = false }) {
     [real, stub, base, key]
   )
   const geo = useUserLocation({ auto: true })
+  const formatOf = useFormats()
   const [day, setDay] = useState(null)
 
   // semua jadwal mendatang di cabang ini (beserta data filmnya), dikelompokkan di browser
@@ -261,6 +263,7 @@ export default function CinemaDetail({ real = false }) {
                             >
                               <span className="tnum block text-lg font-semibold">{fmtTime(s.starts_at)}</span>
                               <span className="block text-xs font-bold text-ink-2">{s.studio ? studioLabel(cinema, s.studio) : 'Reguler'}</span>
+                                    {formatOf(s) && <span className="block text-xs text-ink-2">{formatOf(s)}</span>}
                               {pct > 0 && <span className="block text-xs text-faint line-through">{rupiah(s.price_regular)}</span>}
                               <span className={`tnum block text-xs ${pct > 0 ? 'font-semibold text-accent-ink' : 'text-muted'}`}>{rupiah(dealPrice(s.price_regular, pct))}</span>
                             </Link>

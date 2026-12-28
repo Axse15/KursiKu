@@ -49,7 +49,7 @@ import {
   fieldCls,
 } from "../components/ui";
 import { SITE } from '../lib/site'
-import { seatState } from '../lib/extra'
+import { seatState, useFormats } from '../lib/extra'
 
 // Tamu boleh memilih kursi, tapi membayar butuh login. Dikasih tahu dari awal supaya tidak kaget di langkah berikutnya.
 function LoginNote() {
@@ -166,6 +166,7 @@ export default function Seats() {
   const { showtimeId } = useParams();
   const [params] = useSearchParams();
   const navigate = useNavigate();
+  const formatOf = useFormats();
   const venue = venueFromParams(params); // bioskop sungguhan yang dipilih di halaman film (kalau ada)
 
   const { data, loading, error, reload } = useAsync(async () => {
@@ -394,6 +395,7 @@ export default function Seats() {
         <p className="mt-1 text-sm capitalize text-muted">
           {fmtDate(showtime.starts_at)} · {fmtTime(showtime.starts_at)} ·{" "}
           {studioLabel(kelasCinema, showtime.studio)}
+          {formatOf(showtime) && ` · ${formatOf(showtime)}`}
         </p>
         {pct > 0 && (
           <p className="mt-3">

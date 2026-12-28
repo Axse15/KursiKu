@@ -26,6 +26,7 @@ import Showtimes from "./Showtimes";
 import AdminCinemas from "./AdminCinemas";
 import Users from "./Users";
 import Log from "./Log";
+import Snacks from "./Snacks";
 import SeatMarks from "./SeatMarks";
 import AdminReviews from "./AdminReviews";
 
@@ -49,6 +50,7 @@ const GROUPS = [
       { to: "/admin/jadwal", label: "Jadwal", icon: "calendar" },
       { to: "/admin/bioskop", label: "Bioskop", icon: "pin" },
       { to: "/admin/kursi", label: "Kursi", icon: "grid" },
+      { to: "/admin/makanan", label: "Makanan", icon: "tag" },
       { to: "/admin/ulasan", label: "Ulasan", icon: "inbox" },
       { to: "/admin/promo", label: "Promo", icon: "tag" },
     ],
@@ -77,6 +79,7 @@ const MORE = [
   { to: "/admin/jadwal", label: "Jadwal", icon: "calendar" },
   { to: "/admin/bioskop", label: "Bioskop", icon: "pin" },
   { to: "/admin/kursi", label: "Kursi", icon: "grid" },
+  { to: "/admin/makanan", label: "Makanan", icon: "tag" },
   { to: "/admin/ulasan", label: "Ulasan", icon: "inbox" },
   { to: "/admin/promo", label: "Promo", icon: "tag" },
   { to: "/admin/pengguna", label: "Pengguna", icon: "users" },
@@ -399,6 +402,7 @@ export default function AdminApp() {
             <Route path="pembatalan" element={<Pembatalan />} />
             <Route path="analisis" element={<Analysis />} />
             <Route path="kursi" element={<SeatMarks />} />
+            <Route path="makanan" element={<Snacks />} />
             <Route path="ulasan" element={<AdminReviews />} />
             <Route path="promo" element={<Promos />} />
             <Route path="film" element={<Films />} />

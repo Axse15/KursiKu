@@ -7,7 +7,8 @@ import { cinemaLabel, fmtDate, fmtTime, rupiah } from "../lib/config";
 import { sortSeats } from "../lib/seats";
 import { kelompokKelas, studioLabel } from "../lib/kursi";
 import { classCinema } from "../lib/venue";
-import { useVenues } from "../lib/extra";
+import { snackOrder, useFormats, useVenues } from "../lib/extra";
+import SeatQr from "../components/SeatQr";
 import ShareButton from "../components/ShareButton";
 import { orderTotals } from "../lib/order";
 import { usePromoMap } from "../lib/usePromos";
@@ -26,7 +27,7 @@ const fmtScan = (iso) =>
   }).format(new Date(iso));
 
 export const BOOKING_SELECT =
-  "booking_code, seat_code, customer_name, promo_code, deal_percent, points_used, created_at, showtimes(movie_id, starts_at, studio, price_regular, price_premium, movies(title), cinemas(name, city))";
+  "booking_code, seat_code, customer_name, promo_code, deal_percent, points_used, created_at, showtimes(id, movie_id, starts_at, studio, price_regular, price_premium, movies(title), cinemas(name, city))";
 
 export default function Ticket() {
   const { code } = useParams();
@@ -74,6 +75,8 @@ export default function Ticket() {
   const promoCode = rows?.[0]?.promo_code || null;
   const { data: promoMap } = usePromoMap();
   const venueOf = useVenues([code]);
+  const formatOf = useFormats();
+  const { data: snacks } = useAsync(() => snackOrder(code), [code]);
 
   if (error) return <ErrorBox message={error} onRetry={reload} />;
   if (loading && !rows) return <Skeleton className="h-96" />;
@@ -109,6 +112,7 @@ export default function Ticket() {
       if (dealDiscount > 0) notes.push(`Diskon film ${dealPercent}% - ${rupiah(dealDiscount)}`);
       if (discount > 0) notes.push(`Promo ${promoCode} - ${rupiah(discount)}`);
       if (pointsDiscount > 0) notes.push(`Poin ${pointsUsed} - ${rupiah(pointsDiscount)}`);
+      if (snacks) notes.push(`Makanan: ${snacks.items.map((i) => `${i.qty}x ${i.name}`).join(", ")}`);
       await downloadTicketPdf({
         code,
         title: showtime.movies.title,
@@ -117,7 +121,7 @@ export default function Ticket() {
         seats: seats.join(", "),
         kelas: kelompokKelas(kelasCinema, seats, showtime.studio),
         name: rows[0].customer_name,
-        total: rupiah(total).replace(/\u00a0/g, " "),
+        total: rupiah(total + (snacks?.total || 0)).replace(/\u00a0/g, " "),
         notes,
       });
       setPdfState("idle");
@@ -178,6 +182,7 @@ export default function Ticket() {
           <p className="mt-1 text-sm capitalize text-muted">
             {fmtDate(showtime.starts_at)} · {fmtTime(showtime.starts_at)} ·{" "}
             {studioLabel(kelasCinema, showtime.studio)}
+            {formatOf(showtime) && ` · ${formatOf(showtime)}`}
           </p>
 
           <dl className="mt-6 grid grid-cols-2 gap-x-4 gap-y-5 border-t-2 border-dashed border-edge/40 pt-5 text-sm">
@@ -200,7 +205,12 @@ export default function Ticket() {
             </div>
             <div>
               <dt className="text-xs text-muted">Total</dt>
-              <dd className="tnum text-lg font-semibold">{rupiah(total)}</dd>
+              <dd className="tnum text-lg font-semibold">{rupiah(total + (snacks?.total || 0))}</dd>
+              {snacks && (
+                <dd className="tnum text-xs text-muted">
+                  Tiket {rupiah(total)} + makanan {rupiah(snacks.total)}
+                </dd>
+              )}
               {dealDiscount > 0 && (
                 <dd className="tnum text-xs text-muted">
                   Diskon film {dealPercent}% − {rupiah(dealDiscount)}
@@ -267,6 +277,23 @@ export default function Ticket() {
           PDF gagal dibuat. Coba lagi, atau periksa koneksi internet kamu.
         </p>
       )}
+      {fromCheckout?.snackFailed && (
+        <p role="alert" className="mx-auto mt-6 max-w-3xl rounded-xl border-2 border-warn-line bg-warn-bg p-3 text-sm print:hidden">
+          Tiketmu sudah jadi, tapi pesanan makanannya tidak tersimpan dan tidak ditagih. Pesan langsung di konter bioskop.
+        </p>
+      )}
+      {snacks && (
+        <section aria-labelledby="makanan-tiket" className="nb-flat mx-auto mt-6 max-w-3xl p-4">
+          <h2 id="makanan-tiket" className="font-display text-lg font-extrabold">Makanan dan minuman</h2>
+          <ul className="mt-1 text-sm">
+            {snacks.items.map((i) => (
+              <li key={i.name}>{i.qty}× {i.name}</li>
+            ))}
+          </ul>
+          <p className="mt-1 text-sm font-bold text-ink-2">{snacks.picked_up_at ? "Sudah diambil." : "Tunjukkan QR tiket ini di konter untuk mengambilnya."}</p>
+        </section>
+      )}
+      {seats.length > 1 && !scanned && <SeatQr code={code} title={showtime.movies.title} />}
       <RefundBox code={code} />
     </section>
   );
