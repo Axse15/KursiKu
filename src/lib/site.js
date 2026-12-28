@@ -15,6 +15,7 @@ export const SITE = {
 export const INFO_LINKS = [
   { to: '/tentang', label: 'Tentang kami' },
   { to: '/faq', label: 'FAQ' },
+  { to: '/bantuan', label: 'Pusat bantuan' },
   { to: '/syarat', label: 'Syarat penggunaan' },
   { to: '/privasi', label: 'Kebijakan privasi' },
 ]

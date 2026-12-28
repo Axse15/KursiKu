@@ -317,6 +317,9 @@ export default function Checkout() {
           (used ? 'Promo ini sudah pernah kamu pakai.' : habis ? 'Kuota promo ini baru saja habis.' : 'Promo ini sudah tidak berlaku hari ini.') +
             ' Total dikembalikan ke harga normal. Periksa lagi lalu bayar.'
         )
+      } else if (/order_|deal_/.test(insertError.message || '')) {
+        setStep('form')
+        setFormError('Pesanan tidak bisa disimpan. Muat ulang halaman ini lalu coba lagi.')
       } else if (/points_insufficient|points_login/.test(insertError.message || '')) {
         // saldo poin ternyata kurang (mis. sudah terpakai di tab lain). Tidak ada kursi yang tersimpan.
         reloadPoints()

@@ -39,6 +39,7 @@ const Terlaris = lazy(() => import("./pages/Terlaris"));
 const Info = lazy(() => import("./pages/Info"));
 const Favorites = lazy(() => import("./pages/Favorites"));
 const SeatTicket = lazy(() => import("./pages/SeatTicket"));
+const Help = lazy(() => import("./pages/Help"));
 const Reschedule = lazy(() => import("./pages/Reschedule"));
 const AdminApp = lazy(() => import("./admin/AdminApp"));
 
@@ -299,7 +300,7 @@ const TITLES = [
   ["/sedang-tayang", "Film sedang tayang"], ["/segera-hadir", "Film segera hadir"], ["/bioskop", "Bioskop"], ["/promo", "Promo"], ["/terlaris", "Film terlaris"],
   ["/pilih-kursi", "Pilih kursi"], ["/checkout", "Pembayaran"], ["/tiket", "E-tiket"], ["/t/", "Tiket"], ["/riwayat", "Riwayat pesanan"], ["/favorit", "Film favorit"],
   ["/ganti-jadwal", "Ganti jadwal"], ["/profil", "Profil"], ["/masuk", "Masuk"], ["/daftar", "Daftar"], ["/cari", "Cari"], ["/admin", "Panel admin"],
-  ["/faq", "Pertanyaan umum"], ["/tentang", "Tentang kami"], ["/syarat", "Syarat penggunaan"], ["/privasi", "Kebijakan privasi"], ["/kontak", "Hubungi kami"],
+  ["/bantuan", "Pusat bantuan"], ["/faq", "Pertanyaan umum"], ["/tentang", "Tentang kami"], ["/syarat", "Syarat penggunaan"], ["/privasi", "Kebijakan privasi"], ["/kontak", "Hubungi kami"],
 ];
 
 export default function App() {
@@ -391,6 +392,7 @@ export default function App() {
                 <Route path="/segera-hadir" element={<ComingSoon />} />
                 <Route path="/cari" element={<SearchPage />} />
                 <Route path="/tentang" element={<Info page="tentang" />} />
+                <Route path="/bantuan" element={<Help />} />
                 <Route path="/faq" element={<Info page="faq" />} />
                 <Route path="/syarat" element={<Info page="syarat" />} />
                 <Route path="/privasi" element={<Info page="privasi" />} />

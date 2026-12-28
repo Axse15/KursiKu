@@ -1,3 +1,4 @@
+import { supabase } from "../lib/supabase";
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { avatarUrl, displayName, rememberReturn, useAuth } from "../lib/auth";
@@ -48,6 +49,21 @@ export default function AuthButton() {
   const { enabled, user, loading, authError, clearError, signOut } = useAuth();
   const { profile } = useProfile();
   const { admin, staff } = useIsAdmin();
+  // jumlah laporan yang dibalas admin tapi belum dibaca; dicek saat masuk dan tiap pindah halaman
+  const [unread, setUnread] = useState(0);
+  const uid = user?.id;
+  const { pathname: here } = useLocation();
+  useEffect(() => {
+    if (!uid) return setUnread(0);
+    let dead = false;
+    supabase.rpc("help_unread").then(({ data }) => !dead && setUnread(Number(data) || 0), () => {});
+    const seen = () => setUnread(0);
+    window.addEventListener("kursiku:help-seen", seen);
+    return () => {
+      dead = true;
+      window.removeEventListener("kursiku:help-seen", seen);
+    };
+  }, [uid, here]);
   const { pathname } = useLocation();
   const [open, setOpen] = useState(false);
   const wrapRef = useRef(null);
@@ -103,7 +119,10 @@ export default function AuthButton() {
             onClick={() => setOpen((o) => !o)}
             className={`flex min-h-11 items-center gap-2 rounded-xl border-2 px-1.5 hover:bg-raised ${open ? "border-edge bg-raised" : "border-transparent"}`}
           >
-            <Avatar user={user} />
+            <span className="relative">
+              <Avatar user={user} />
+              {unread > 0 && <span aria-hidden="true" className="absolute -right-1 -top-1 size-3 rounded-full border-2 border-edge bg-accent" />}
+            </span>
             <span className="hidden max-w-28 truncate text-sm font-bold text-ink-2 lg:inline">
               {shownName}
             </span>
@@ -136,6 +155,14 @@ export default function AuthButton() {
               </Link>
               <Link to="/favorit" className={item}>
                 Film favorit
+              </Link>
+              <Link to="/bantuan" className={`${item} justify-between`}>
+                Pusat bantuan
+                {unread > 0 && (
+                  <span className="tnum rounded-full border-2 border-edge bg-accent px-2 text-xs text-on-accent">
+                    {unread}<span className="sr-only"> balasan baru</span>
+                  </span>
+                )}
               </Link>
               {(admin || staff) && (
                 <Link to="/admin" className={`${item} bg-tile-lilac`}>

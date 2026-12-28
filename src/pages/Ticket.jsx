@@ -9,6 +9,7 @@ import { kelompokKelas, studioLabel } from "../lib/kursi";
 import { classCinema } from "../lib/venue";
 import { snackOrder, ticketRows, useFormats, useVenues } from "../lib/extra";
 import SeatQr from "../components/SeatQr";
+import CalendarButtons from "../components/CalendarButtons";
 import ShareButton from "../components/ShareButton";
 import { orderTotals } from "../lib/order";
 import { usePromoMap } from "../lib/usePromos";
@@ -302,6 +303,15 @@ export default function Ticket() {
         </section>
       )}
       {seats.length > 1 && !scanned && <SeatQr code={code} title={showtime.movies.title} />}
+      {!scanned && Date.parse(showtime.starts_at) > Date.now() && (
+        <CalendarButtons
+          code={code}
+          title={showtime.movies.title}
+          place={venue ? venue.name : showtime.cinemas ? cinemaLabel(showtime) : "Bioskop"}
+          startsAt={showtime.starts_at}
+          seats={seats}
+        />
+      )}
       {rows[0].mine && !scanned && new Date(showtime.starts_at) - Date.now() > 2 * 3600 * 1000 && (
         <section aria-labelledby="ganti-tiket" className="nb-flat mx-auto mt-6 max-w-3xl p-4 print:hidden">
           <h2 id="ganti-tiket" className="font-display text-lg font-extrabold">Ganti jadwal</h2>
@@ -310,6 +320,12 @@ export default function Ticket() {
         </section>
       )}
       <RefundBox code={code} />
+      <p className="mx-auto mt-6 max-w-3xl text-sm print:hidden">
+        Ada kendala dengan tiket ini?{" "}
+        <Link to={`/bantuan?kode=${code}`} className="font-bold text-accent-ink underline">
+          Hubungi kami
+        </Link>
+      </p>
     </section>
   );
 }

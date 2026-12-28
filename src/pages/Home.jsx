@@ -9,6 +9,7 @@ import { useRanking } from '../lib/useRanking'
 import { fmtReleaseShort, untilLabel } from '../lib/release'
 import Banner from '../components/Banner'
 import MovieCard from '../components/MovieCard'
+import NextShow from '../components/NextShow'
 import ForYou, { ReleasedNotice } from '../components/ForYou'
 import PromoStrip from '../components/PromoStrip'
 import { Chip, Empty, ErrorBox, Poster, SectionTitle, Skeleton } from '../components/ui'
@@ -265,6 +266,7 @@ export default function Home() {
 
   return (
     <div className="space-y-10 sm:space-y-12">
+      <NextShow />
       <Hero
         films={(ranking.rows ? ranking.rows.map((r) => r.movie) : nowShowing).slice(0, 3)}
         nowCount={nowShowing.length}

@@ -214,3 +214,28 @@ const RPC_TEXT = {
   account_blocked: 'Akunmu sedang dibatasi.',
 }
 export const rpcText = (err) => Object.entries(RPC_TEXT).find(([k]) => String(err?.message || '').includes(k))?.[1] || 'Gagal memproses. Coba lagi.'
+
+// ---------- supabase-v33: pusat bantuan ----------
+export const HELP_CATEGORIES = { pesanan: 'Pesanan atau tiket', pembayaran: 'Pembayaran', akun: 'Akun', saran: 'Saran', lainnya: 'Lainnya' }
+export const HELP_STATUS = { open: 'Menunggu balasan', answered: 'Sudah dibalas', closed: 'Selesai' }
+const HELP_TEXT = {
+  help_limit: 'Kamu masih punya 5 laporan yang belum selesai. Lanjutkan di salah satunya.',
+  help_code: 'Kode pesanan itu tidak ada di akunmu. Periksa lagi atau kosongkan.',
+  help_body: 'Tulis pesan 5 sampai 1.000 huruf.',
+  help_closed: 'Laporan ini sudah selesai. Buat laporan baru kalau masih ada kendala.',
+}
+export const helpText = (err) => Object.entries(HELP_TEXT).find(([k]) => String(err?.message || '').includes(k))?.[1] || 'Gagal mengirim. Coba lagi.'
+
+// ---------- pengingat jam tayang ----------
+const stamp = (ms) => new Date(ms).toISOString().replace(/[-:]|\.\d{3}/g, '')
+const icsText = (t) => String(t).replace(/([\\;,])/g, '\\$1').replace(/\n/g, '\\n')
+// Berkas kalender (.ics) dan tautan Google Calendar untuk satu tiket, dengan pengingat 2 jam sebelumnya.
+export function calendarOf({ code, title, place, startsAt, minutes, seats }) {
+  const start = Date.parse(startsAt)
+  const end = start + (minutes || 120) * 60000
+  const name = `Nonton ${title}`
+  const detail = `Kursi ${seats.join(', ')}. Tiket: ${window.location.origin}/tiket/${code}`
+  const google = `https://calendar.google.com/calendar/render?${new URLSearchParams({ action: 'TEMPLATE', text: name, dates: `${stamp(start)}/${stamp(end)}`, location: place, details: `Kursi ${seats.join(', ')}. Buka tiketnya di KursiKu.` })}`
+  const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//KursiKu//ID', 'BEGIN:VEVENT', `UID:${code}@kursiku`, `DTSTAMP:${stamp(Date.now())}`, `DTSTART:${stamp(start)}`, `DTEND:${stamp(end)}`, `SUMMARY:${icsText(name)}`, `LOCATION:${icsText(place)}`, `DESCRIPTION:${icsText(detail)}`, 'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:Nonton 2 jam lagi', 'TRIGGER:-PT2H', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n')
+  return { google, ics }
+}

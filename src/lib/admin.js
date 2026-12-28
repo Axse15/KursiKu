@@ -76,6 +76,8 @@ const MESSAGES = {
   points_insufficient:
     "Saldo poin pengguna tidak cukup untuk dikurangi sebanyak itu.",
   user_not_found: "Pengguna tidak ditemukan.",
+  help_body: "Tulis balasan 5 sampai 1.000 huruf.",
+  help_closed: "Laporan tidak ditemukan.",
   snack_exists: "Menu dengan nama itu sudah ada.",
   block_self: "Kamu tidak bisa memblokir akunmu sendiri.",
   account_blocked: "Akun ini sedang diblokir.",
@@ -91,7 +93,7 @@ export function adminError(err) {
   for (const [code, text] of Object.entries(MESSAGES))
     if (raw.includes(code)) return text;
   if (/could not find the function|schema cache|does not exist/i.test(raw))
-    return "Fungsi admin belum ada di database. Jalankan file SQL terbaru (supabase-v31-tahap2b.sql) di Supabase SQL Editor.";
+    return "Fungsi admin belum ada di database. Jalankan file SQL terbaru (supabase-v33-tahap3.sql) di Supabase SQL Editor.";
   if (/failed to fetch|network|load failed/i.test(raw))
     return "Tidak bisa terhubung ke server. Periksa koneksi internetmu.";
   if (/jwt|not authenticated|permission denied/i.test(raw))
