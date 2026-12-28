@@ -43,12 +43,13 @@ import {
   Empty,
   ErrorBox,
   Skeleton,
-  Sticker,
   btnGhost,
   btnPrimary,
   fieldCls,
+  pageTitleCls,
 } from "../components/ui";
 import { SITE } from '../lib/site'
+import OrderHead, { FlowSteps, MOVIE_ART } from '../components/OrderHead'
 import { rpcText, seatState, useFormats, useVenues } from '../lib/extra'
 
 // Tamu boleh memilih kursi, tapi membayar butuh login. Dikasih tahu dari awal supaya tidak kaget di langkah berikutnya.
@@ -98,7 +99,7 @@ function Seat({ code, status, onToggle, cinema, studio, layout, wheelchair, why 
       aria-pressed={status === "selected"}
       disabled={status === "taken"}
       onClick={() => onToggle(code)}
-      className={`flex h-6 w-6 items-center justify-center border-2 text-[10px] font-medium transition-colors sm:h-8 sm:w-8 sm:text-xs ${styles[status]}${join}`}
+      className={`flex h-6 w-6 items-center justify-center border-2 text-[10px] font-medium transition-colors sm:h-9 sm:w-9 sm:text-xs lg:h-11 lg:w-11 lg:text-sm ${styles[status]}${join}`}
     >
       {status === "taken" ? (why ? "–" : "✕") : status === "selected" ? "✓" : wheelchair ? "♿\uFE0E" : code.slice(1)}
     </button>
@@ -179,12 +180,12 @@ export default function Seats() {
     const showtime = unwrap(
       await supabase
         .from("showtimes")
-        .select("*, movies(title), cinemas(name, city)")
+        .select(`*, movies(${MOVIE_ART}), cinemas(name, city)`)
         .eq("id", showtimeId)
         .maybeSingle(),
     );
     if (!showtime) return null;
-    const extra = await seatState(showtimeId);
+    const extra = await seatState(showtimeId, venue?.key, showtime.studio);
     // supabase-v31: nomor kursi terjual ikut di seat_state. Sebelumnya dibaca langsung dari tabel pesanan.
     const soldCodes =
       extra.taken ||
@@ -393,88 +394,75 @@ export default function Seats() {
 
   const cols = Array.from({ length: COLS }, (_, i) => i + 1);
 
+  const place = venue ? venue.name : showtime.cinemas ? cinemaLabel(showtime) : "";
+  const when = `${fmtDate(showtime.starts_at)}, ${fmtTime(showtime.starts_at)}, ${studioLabel(kelasCinema, showtime.studio)}${formatOf(showtime) ? `, ${formatOf(showtime)}` : ""}`;
+
   return (
     <section>
-      <div>
-        <h1 className="text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl">
-          {showtime.movies.title}
-        </h1>
-        {venue ? (
-          <>
-            <p className="mt-2 font-semibold text-accent-ink">{venue.name}</p>
-            <p className="text-xs text-muted">
-              {SITE.showBranches ? `Jadwal dan harga mengikuti cabang ${cinemaLabel(showtime)}; tiket diterbitkan KursiKu.` : 'Tiket diterbitkan KursiKu.'}
-            </p>
-          </>
-        ) : (
-          showtime.cinemas && (
-            <p className="mt-2 font-semibold text-accent-ink">
-              {cinemaLabel(showtime)}
-            </p>
-          )
-        )}
-        <p className="mt-1 text-sm capitalize text-muted">
-          {fmtDate(showtime.starts_at)} · {fmtTime(showtime.starts_at)} ·{" "}
-          {studioLabel(kelasCinema, showtime.studio)}
-          {formatOf(showtime) && ` · ${formatOf(showtime)}`}
-        </p>
-        {pct > 0 && (
-          <p className="mt-3">
-            <Sticker>Diskon film {pct}% berlaku untuk jadwal ini</Sticker>
-          </p>
-        )}
+      <div className="mb-5 flex flex-wrap items-end justify-between gap-x-6 gap-y-3 sm:mb-6">
+        <h1 className={pageTitleCls}>{swap ? "Pilih kursi baru" : "Pilih kursi"}</h1>
+        {!swap && <FlowSteps at={0} />}
       </div>
 
-      <div className="lg:grid lg:grid-cols-12 lg:gap-8">
-        <div className="min-w-0 lg:col-span-8">
-          <div className="mt-5 flex flex-wrap items-end gap-3 nb-card p-3">
-            <label className="text-sm text-ink-2">
-              Jumlah tiket
-              <input
-                type="number"
-                inputMode="numeric"
-                min={1}
-                max={MAX_SEATS}
-                step={1}
-                value={qty}
-                onChange={(e) => setQty(e.target.value)}
-                className="ml-2 min-h-10 w-20 rounded-xl border-2 border-edge bg-panel px-2 text-center"
-              />
-            </label>
-            <button
-              type="button"
-              onClick={pickBest}
-              className={`${btnGhost} px-4`}
-            >
-              Pilihkan kursi terbaik
-            </button>
+      {/* HP: film dan jadwalnya di atas denah. Layar lebar: ada di kartu kanan. */}
+      <div className="mb-4 overflow-hidden nb-card lg:hidden [&>div]:border-b-0">
+        <OrderHead movie={showtime.movies} place={place} when={when} />
+      </div>
+
+      <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_21rem] lg:items-start lg:gap-6">
+        <div className="min-w-0 nb-card">
+          <div className="grid gap-3 border-b-2 border-line p-4 sm:grid-cols-2 sm:gap-5 sm:p-5">
+            <div>
+              <label htmlFor="jumlah-tiket" className="mb-1.5 block text-sm font-bold">Jumlah tiket</label>
+              <div className="flex gap-2">
+                <input
+                  id="jumlah-tiket"
+                  type="number"
+                  inputMode="numeric"
+                  min={1}
+                  max={MAX_SEATS}
+                  step={1}
+                  value={qty}
+                  onChange={(e) => setQty(e.target.value)}
+                  className={`${fieldCls} !w-16 shrink-0 text-center font-bold`}
+                />
+                <button type="button" onClick={pickBest} className={`${btnGhost} min-w-0 flex-1 px-3`}>
+                  Pilihkan kursi terbaik
+                </button>
+              </div>
+            </div>
+            <form onSubmit={pickTyped} aria-label="Ketik nomor kursi">
+              <label htmlFor="ketik-kursi" className="mb-1.5 block text-sm font-bold">Atau ketik nomor kursi</label>
+              <div className="flex gap-2">
+                <input
+                  id="ketik-kursi"
+                  value={typed}
+                  onChange={(e) => setTyped(e.target.value)}
+                  placeholder="Contoh: E5, E6"
+                  autoComplete="off"
+                  autoCapitalize="characters"
+                  spellCheck={false}
+                  maxLength={40}
+                  className={`${fieldCls} min-w-0 flex-1`}
+                />
+                <button type="submit" className={`${btnGhost} shrink-0 px-4`}>
+                  Pilih kursi
+                </button>
+              </div>
+            </form>
           </div>
 
-          <form
-            onSubmit={pickTyped}
-            className="mt-3 flex flex-wrap items-end gap-3 nb-card p-3"
-            aria-label="Ketik nomor kursi"
-          >
-            <label className="min-w-[10rem] flex-1 text-sm text-ink-2">
-              Atau ketik nomor kursi
-              <input
-                value={typed}
-                onChange={(e) => setTyped(e.target.value)}
-                placeholder="Contoh: E5, E6"
-                autoComplete="off"
-                autoCapitalize="characters"
-                spellCheck={false}
-                maxLength={40}
-                className={`${fieldCls} mt-1`}
-              />
-            </label>
-            <button type="submit" className={`${btnGhost} px-4`}>
-              Pilih kursi
-            </button>
-          </form>
+          {notice && (
+            <p
+              role="alert"
+              className="mx-4 mt-4 rounded-xl border-2 border-warn-line bg-warn-bg p-3 text-sm font-medium text-warn sm:mx-5"
+            >
+              {notice}
+            </p>
+          )}
 
           <div
-            className="mt-8 sm:nb-card sm:p-6"
+            className="px-2 py-6 sm:p-6"
             role="group"
             aria-label="Denah kursi"
           >
@@ -482,8 +470,8 @@ export default function Seats() {
               aria-hidden="true"
               className="mx-auto mb-1 h-1.5 w-3/4 rounded-full bg-gradient-to-r from-transparent via-accent to-transparent shadow-[0_8px_30px_rgba(255,107,134,0.5)]"
             />
-            <p className="mb-6 mt-3 text-center text-xs font-bold tracking-[0.3em] text-muted">
-              LAYAR
+            <p className="mb-6 mt-3 text-center text-sm font-bold text-muted">
+              Layar
             </p>
 
             <div className="-mx-2 overflow-x-auto min-[380px]:mx-0">
@@ -540,49 +528,51 @@ export default function Seats() {
             </p>
           </div>
 
-          {notice && (
-            <p
-              role="alert"
-              className="mt-4 rounded-xl border-2 border-warn-line bg-warn-bg p-3 text-sm font-medium text-warn"
-            >
-              {notice}
-            </p>
-          )}
         </div>
-        <div className="sticky bottom-0 z-10 -mx-4 mt-8 border-t-2 border-edge bg-page/95 p-4 backdrop-blur-md lg:top-24 lg:col-span-4 lg:mx-0 lg:mt-5 lg:self-start lg:rounded-2xl lg:border-2 lg:bg-panel lg:p-5 lg:shadow-nb">
-          <div className="flex items-center justify-between gap-4 lg:flex-col lg:items-stretch">
-            <div className="text-sm">
-              <p className="text-muted">
-                {selected.length === 0
-                  ? "Belum ada kursi dipilih"
-                  : `Kursi: ${sortSeats(selected).join(", ")}`}
-              </p>
+        <div className="sticky bottom-0 z-10 -mx-4 mt-6 border-t-2 border-edge bg-page/95 p-4 backdrop-blur-md lg:top-24 lg:mx-0 lg:mt-0 lg:self-start lg:overflow-hidden lg:rounded-2xl lg:border-2 lg:bg-panel lg:p-0 lg:shadow-nb">
+          <div className="hidden lg:block">
+            <OrderHead movie={showtime.movies} place={place} note={venue && SITE.showBranches ? `Jadwal dan harga cabang ${cinemaLabel(showtime)}` : null} when={when} />
+          </div>
+          <div className="lg:p-4">
+            {pct > 0 && <p className="mb-2 text-sm font-bold text-ok">Diskon film {pct}% sudah dipotong dari harga.</p>}
+            {selected.length > 0 && !swap && (
+              <ul className="tnum mb-3 hidden divide-y divide-line border-b-2 border-line text-sm lg:block">
+                {sortSeats(selected).map((c) => (
+                  <li key={c} className="flex justify-between gap-3 py-2">
+                    <span>Kursi {c} <span className="text-muted">{kelasKursi(kelasCinema, c, showtime.studio).name}</span></span>
+                    <span>{rupiah(seatPrice(c, showtime, pct))}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <div className="flex items-center justify-between gap-4 lg:flex-col lg:items-stretch">
+              <div className="min-w-0 text-sm">
+                <p className="text-muted">
+                  {selected.length === 0 ? "Belum ada kursi dipilih" : `${selected.length} kursi: ${sortSeats(selected).join(", ")}`}
+                </p>
+                {swap ? (
+                  <p className="font-bold">Ganti jadwal {swap}: {selected.length} dari {swapCount} kursi</p>
+                ) : (
+                  <p className="tnum font-display text-2xl font-extrabold leading-tight">{rupiah(total)}</p>
+                )}
+              </div>
               {swap ? (
-                <p className="font-bold">Ganti jadwal {swap}: {selected.length} dari {swapCount} kursi</p>
+                <button type="button" disabled={swapping || selected.length === 0} onClick={applySwap} className={`${btnPrimary} lg:w-full`}>
+                  {swapping ? "Menyimpan…" : "Pakai jadwal ini"}
+                </button>
               ) : (
-                <p className="tnum text-2xl font-extrabold leading-tight">{rupiah(total)}</p>
+                <button
+                  type="button"
+                  disabled={selected.length === 0}
+                  onClick={() => navigate(`/checkout/${showtimeId}?seats=${sortSeats(selected).join(",")}${venue ? `&bioskop=${venue.key}` : ""}`)}
+                  className={`${btnPrimary} lg:w-full`}
+                >
+                  Lanjut
+                </button>
               )}
             </div>
-{swap ? (
-              <button type="button" disabled={swapping || selected.length === 0} onClick={applySwap} className={`${btnPrimary} lg:w-full`}>
-                {swapping ? "Menyimpan…" : "Pakai jadwal ini"}
-              </button>
-            ) : (
-            <button
-              type="button"
-              disabled={selected.length === 0}
-              onClick={() =>
-                navigate(
-                  `/checkout/${showtimeId}?seats=${sortSeats(selected).join(",")}${venue ? `&bioskop=${venue.key}` : ""}`,
-                )
-              }
-              className={`${btnPrimary} lg:w-full`}
-            >
-              Lanjut
-            </button>
-            )}
+            <LoginNote />
           </div>
-          <LoginNote />
         </div>
       </div>
     </section>

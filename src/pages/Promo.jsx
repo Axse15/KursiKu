@@ -76,18 +76,20 @@ export default function Promo() {
   const sale = useSaleFilms()
 
   return (
-    <div className="space-y-10 sm:space-y-12">
+    <div className="space-y-9 sm:space-y-11">
       <PageHead
         id="promo-halaman-judul"
         title="Promo"
         tone="pink"
-        sub="Promo yang bisa dipakai hari ini dan diskon film dalam 3 hari ke depan."
-      />
+        sub="Kode yang bisa dipakai hari ini dan diskon film dalam 3 hari ke depan."
+      >
+        <Link to="/sedang-tayang" className={`${btnPrimary} mt-4`}>Cari film sekarang</Link>
+      </PageHead>
 
       <section aria-labelledby="promo-judul">
         <SectionTitle
           id="promo-judul"
-          sub="Promo hanya muncul di hari-hari tertentu dan berlaku sampai pukul 23.59 WIB. Setiap promo hanya bisa dipakai sekali per akun; setelah dipakai, promo hilang dari daftar ini."
+          sub="Pilih kursi, lalu ketik kodenya di halaman bayar. Satu pesanan satu kode, sekali per akun, sampai pukul 23.59 WIB."
         >
           Promo hari ini
         </SectionTitle>
@@ -107,17 +109,17 @@ export default function Promo() {
           <ul className="mt-3 grid gap-5 sm:grid-cols-2">
             {promos.map((p) => (
               <li key={p.code} className="flex overflow-hidden nb-card">
-                <div className="flex w-24 shrink-0 flex-col items-center justify-center border-r-2 border-dashed border-edge bg-tile-yellow p-3 text-center sm:w-28">
+                <div className="flex w-24 shrink-0 flex-col items-center justify-center border-r-2 border-dashed border-edge bg-tile-yellow p-3 text-center sm:w-32">
                   <p className="font-display text-4xl font-extrabold leading-none">{p.percent_off}%</p>
                   <p className="mt-1 text-xs text-ink-2">potongan</p>
                 </div>
-                <div className="min-w-0 flex-1 p-4">
+                <div className="flex min-w-0 flex-1 flex-col p-4 sm:p-5">
                   <p className="text-lg font-bold leading-tight tracking-tight">{p.title}</p>
                   <p className="mt-1 text-sm text-muted">{p.description}</p>
                   <ul className="mt-3 list-disc space-y-0.5 pl-5 text-sm text-ink-2">
                     {promoTerms(p).map((t) => <li key={t}>{t}</li>)}
                   </ul>
-                  <p className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
+                  <p className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-1 pt-4 text-sm text-muted">
                     <span>
                       Kode: <span className="rounded-md border border-dashed border-accent-ink bg-raised px-2 py-1 font-semibold tracking-wider text-ink">{p.code}</span>
                     </span>
@@ -130,10 +132,6 @@ export default function Promo() {
             ))}
           </ul>
         )}
-        <p className="mt-4 text-sm text-muted">
-          Cara pakai: pilih kursi, lalu ketik kodenya di halaman bayar. Satu pesanan hanya bisa memakai satu promo, dan promo baru terpakai kalau pembayarannya berhasil.
-        </p>
-        <Link to="/" className={`${btnPrimary} mt-4`}>Cari film sekarang</Link>
       </section>
 
       <section aria-labelledby="film-diskon-judul">

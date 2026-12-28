@@ -258,7 +258,7 @@ export default function Cinemas() {
         </label>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:items-start">
+      <div className="grid gap-6 lg:grid-cols-2 lg:items-start">
         {/* peta: di HP di atas daftar, di layar lebar menempel di samping */}
         <section ref={mapRef} aria-labelledby="peta-judul" className="order-first lg:order-last lg:sticky lg:top-24">
           <h2 id="peta-judul" className="sr-only">
@@ -274,10 +274,10 @@ export default function Cinemas() {
                 Cabang KursiKu
               </span>
             )}
-            <span className="inline-flex items-center gap-1.5">
+            {SHOW_KURSIKU && <span className="inline-flex items-center gap-1.5">
               <span aria-hidden="true" className="inline-block h-3.5 w-3.5 rounded-full border-2 border-edge bg-tile-yellow" />
               Bioskop lain
-            </span>
+            </span>}
           </p>
         </section>
 
@@ -317,7 +317,7 @@ export default function Cinemas() {
             </p>
           )}
 
-          <ul className="space-y-4">
+          <ul className="space-y-3.5">
             {visible.map((it) =>
               it.kind === 'kursiku' ? (
                 <KursikuCard key={it.key} it={it} n={filmsToday ? filmsToday[it.cinema.id] || 0 : null} selected={selected?.id === it.cinema.id} focus={focusId === it.key} nearest={it.key === kursiku[0]?.key && it.km != null && !!geoOn} onChoose={choose} onMap={showOnMap} />
@@ -351,7 +351,7 @@ export default function Cinemas() {
 
 function Band({ band, children }) {
   return (
-    <div aria-hidden="true" className={`flex w-14 shrink-0 items-center justify-center border-r-2 border-edge px-1 text-center font-display text-lg font-extrabold leading-none ${band}`}>
+    <div aria-hidden="true" className={`flex w-16 shrink-0 items-center justify-center border-r-2 border-edge px-1 text-center font-display text-lg font-extrabold leading-none ${band}`}>
       {children}
     </div>
   )
@@ -415,30 +415,24 @@ function KursikuCard({ it, n, selected, focus, nearest, onChoose, onMap }) {
 function RealCard({ it, focus, onChoose, onMap }) {
   return (
     <li className={`nb-card flex overflow-hidden ${focus ? 'ring-4 ring-accent' : ''}`}>
-      <Band band={it.band}>{it.realBrand ? <span className="text-sm [overflow-wrap:anywhere]">{it.realBrand}</span> : <span className="text-2xl">?</span>}</Band>
-      <div className="min-w-0 flex-1 p-4">
+      <Band band={it.band}>{it.realBrand ? <span className={it.realBrand.length > 6 ? "text-xs" : "text-base"}>{it.realBrand}</span> : <span className="text-2xl">?</span>}</Band>
+      <div className="min-w-0 flex-1 p-3.5 sm:p-4">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <h3 className="font-display text-lg font-extrabold leading-tight tracking-tight">{it.name}</h3>
-            <CinemaTags brand={it.realBrand} formats={it.formats} className="mt-2" />
-            {!it.realBrand && it.formats.length === 0 && (
-              <Chip tone="plain" className="mt-2">
-                Bioskop independen
-              </Chip>
-            )}
+            <p className="mt-0.5 truncate text-sm text-muted">{it.address || (it.realBrand ? 'Alamat belum tercatat di peta' : 'Bioskop independen')}</p>
           </div>
-          <p className="tnum shrink-0 font-display text-2xl font-extrabold leading-none text-accent-ink">{fmtKm(it.km)}</p>
+          <p className="tnum shrink-0 font-display text-lg font-extrabold leading-tight text-accent-ink">{fmtKm(it.km)}</p>
         </div>
-        {it.address && <p className="mt-2 text-sm text-muted">{it.address}</p>}
-        {it.hours && <p className="mt-1 text-xs text-muted">Jam buka (data peta): {it.hours}</p>}
+        {it.formats.length > 0 && <CinemaTags formats={it.formats} className="mt-2" />}
         <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm font-bold">
-          <button type="button" onClick={() => onChoose(it)} className={btnPrimary}>
+          <button type="button" onClick={() => onChoose(it)} className={`${btnPrimary} px-4`}>
             Lihat film & jadwal
           </button>
-          <button type="button" onClick={() => onMap(it.key)} className="inline-flex min-h-11 items-center text-accent-ink underline">
-            Lihat di peta
+          <button type="button" onClick={() => onMap(it.key)} className="inline-flex min-h-11 items-center text-ink underline">
+            Peta
           </button>
-          <a href={directionsUrl(it)} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center text-accent-ink underline">
+          <a href={directionsUrl(it)} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center text-ink underline">
             Rute
           </a>
         </div>

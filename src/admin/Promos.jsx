@@ -15,15 +15,12 @@ import {
   Modal,
   Page,
   Skeleton,
-  TableWrap,
   btnGhost,
   btnPrimary,
   btnSmall,
   cardFlat,
   inputCls,
-  td,
   textareaCls,
-  th,
 } from "./kit";
 
 const DAYS = ["Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"];
@@ -419,7 +416,7 @@ export default function Promos() {
     <Page
       id="promo-admin"
       title="Promo"
-      sub="Kode diskon untuk pembeli. Setiap kode hanya bisa dipakai sekali per akun, dan terbuka di hari tertentu menurut peluang yang kamu atur."
+      sub="Kode diskon untuk pembeli, sekali pakai per akun."
       actions={
         <button
           type="button"
@@ -440,118 +437,50 @@ export default function Promos() {
         </Empty>
       )}
       {data && data.length > 0 && (
-        <TableWrap label="Daftar promo">
-          <table className="w-full min-w-[52rem]">
-            <thead>
-              <tr>
-                <th className={th}>Promo</th>
-                <th className={th}>Aturan</th>
-                <th className={th}>Hari ini</th>
-                <th className={th}>Dipakai</th>
-                <th className={th}>Status</th>
-                <th className={th}>
-                  <span className="sr-only">Aksi</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {data.map((p) => (
-                <tr key={p.code}>
-                  <td className={td}>
-                    <b>{p.code}</b>
-                    <div>{p.title}</div>
-                  </td>
-                  <td className={`${td} text-xs`}>
-                    {p.percent_off}%
-                    {p.max_discount ? `, maks ${rupiah(p.max_discount)}` : ""}
-                    <br />
-                    min {p.min_seats} kursi ·{" "}
-                    {p.weekdays?.length
-                      ? p.weekdays.map((d) => DAYS[d]).join(", ")
-                      : "setiap hari"}
-                    <br />
-                    {monthDaysOf(p).length
-                      ? `${monthDaysText(monthDaysOf(p))} · `
-                      : ""}
-                    peluang buka {p.daily_chance}%
-                    {p.valid_until
-                      ? ` · sampai ${fmtLongDate(p.valid_until)}`
-                      : ""}
-                  </td>
-                  <td className={td}>
-                    {p.active ? (
-                      p.open_today ? (
-                        <Badge tone="ok">Terbuka</Badge>
-                      ) : (
-                        <Badge>Tutup</Badge>
-                      )
-                    ) : (
-                      <Badge>-</Badge>
-                    )}
-                  </td>
-                  <td className={td}>
-                    {num(p.uses)}×
-                    {p.quota != null && (
-                      <div className={`text-xs ${p.terpakai >= p.quota ? "font-bold text-danger" : "text-muted"}`}>
-                        {p.terpakai >= p.quota ? "Kuota habis" : `Kuota ${num(p.terpakai)}/${num(p.quota)}`}
-                      </div>
-                    )}
-                    {p.uses > 0 && (
-                      <div className="text-xs text-muted">
-                        {rupiah(p.discount_total)}
-                      </div>
-                    )}
-                  </td>
-                  <td className={td}>
-                    {p.active ? (
-                      <Badge tone="ok">Aktif</Badge>
-                    ) : (
-                      <Badge tone="bad">Nonaktif</Badge>
-                    )}
-                  </td>
-                  <td className={td}>
-                    <div className="flex flex-wrap gap-1.5">
-                      <button
-                        type="button"
-                        className={btnSmall}
-                        onClick={() => setForm(p)}
-                        aria-label={`Ubah promo ${p.code}`}
-                      >
-                        Ubah
-                      </button>
-                      <button
-                        type="button"
-                        className={btnSmall}
-                        onClick={() => toggle(p)}
-                        aria-label={`${p.active ? "Nonaktifkan" : "Aktifkan"} promo ${p.code}`}
-                      >
-                        {p.active ? "Nonaktifkan" : "Aktifkan"}
-                      </button>
-                      <button
-                        type="button"
-                        className={btnSmall}
-                        onClick={() => setDel(p)}
-                        aria-label={`Hapus promo ${p.code}`}
-                      >
-                        Hapus
-                      </button>
+        <ul aria-label="Daftar promo" className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
+          {data.map((p) => {
+            const full = p.quota != null && p.terpakai >= p.quota;
+            return (
+              <li key={p.code} className={`${cardFlat} flex flex-col overflow-hidden`}>
+                <div className="flex flex-1">
+                  <div className={`flex w-24 shrink-0 flex-col items-center justify-center border-r-2 border-dashed border-line-strong p-3 text-center ${p.active ? "bg-tile-pink" : "bg-raised"}`}>
+                    <p className="font-display text-3xl font-extrabold leading-none">{p.percent_off}%</p>
+                    {p.max_discount && <p className="mt-1 text-[11px] leading-tight text-ink-2">maks {rupiah(p.max_discount)}</p>}
+                  </div>
+                  <div className="min-w-0 flex-1 p-4">
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <div className="min-w-0"><p className="tnum font-display text-lg font-extrabold leading-tight">{p.code}</p><p className="text-sm text-ink-2">{p.title}</p></div>
+                      {p.active ? (p.open_today ? <Badge tone="ok">Terbuka hari ini</Badge> : <Badge tone="warn">Tutup hari ini</Badge>) : <Badge tone="bad">Nonaktif</Badge>}
                     </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </TableWrap>
+                    <dl className="mt-3 grid grid-cols-[5.5rem_minmax(0,1fr)] gap-x-3 gap-y-1 text-xs">
+                      <dt className="text-muted">Berlaku</dt>
+                      <dd>
+                        {p.weekdays?.length ? p.weekdays.map((d) => DAYS[d]).join(", ") : monthDaysOf(p).length ? monthDaysText(monthDaysOf(p)) : "Setiap hari"}
+                        {p.valid_until ? `, sampai ${fmtLongDate(p.valid_until)}` : ""}
+                      </dd>
+                      <dt className="text-muted">Syarat</dt>
+                      <dd>Minimal {p.min_seats} kursi{p.daily_chance < 100 ? `, peluang buka ${p.daily_chance}%` : ""}</dd>
+                      <dt className="text-muted">Dipakai</dt>
+                      <dd className="tnum">{num(p.uses)} kali{p.uses > 0 && `, potongan ${rupiah(p.discount_total)}`}</dd>
+                      {p.quota != null && (<><dt className="text-muted">Kuota</dt><dd className={`tnum ${full ? "font-bold text-danger" : ""}`}>{full ? `Habis (${num(p.quota)})` : `${num(p.terpakai)} dari ${num(p.quota)}`}</dd></>)}
+                    </dl>
+                  </div>
+                </div>
+                <div className="flex flex-wrap gap-1.5 border-t-2 border-line bg-raised/30 px-4 py-2.5">
+                  <button type="button" className={btnSmall} onClick={() => setForm(p)} aria-label={`Ubah promo ${p.code}`}>Ubah</button>
+                  <button type="button" className={btnSmall} onClick={() => toggle(p)} aria-label={`${p.active ? "Nonaktifkan" : "Aktifkan"} promo ${p.code}`}>{p.active ? "Nonaktifkan" : "Aktifkan"}</button>
+                  <button type="button" className={btnSmall} onClick={() => setDel(p)} aria-label={`Hapus promo ${p.code}`}>Hapus</button>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
       )}
       <p
         className={`${cardFlat} mt-4 max-w-3xl bg-raised/40 p-3 text-xs text-muted`}
       >
-        Promo yang sudah pernah dipakai tidak bisa dihapus (riwayat pesanan
-        butuh kodenya). Nonaktifkan saja. KursiKu tidak menyimpan total pesanan,
-        tapi menghitungnya dari aturan promo. Jadi mengubah persen atau maksimal
-        potongan promo yang sudah dipakai juga mengubah total pesanan lama yang
-        memakai kode itu, termasuk di laporan ini. Untuk promo yang sudah
-        dipakai, lebih aman membuat kode baru.
+        Promo yang sudah pernah dipakai tidak bisa dihapus, nonaktifkan saja. Mengubah persen atau potongan maksimalnya
+        juga mengubah total pesanan lama yang memakai kode itu, jadi lebih aman membuat kode baru.
       </p>
 
       {form && (

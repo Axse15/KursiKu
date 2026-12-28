@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { call, fmtDateTime } from "../lib/admin";
 import { useAsync } from "../lib/useAsync";
-import { Badge, ConfirmModal, Empty, ErrorBox, Flash, Page, Skeleton, TableWrap, btnSmall, td, th } from "./kit";
+import { Badge, ConfirmModal, Empty, ErrorBox, Flash, Page, Skeleton, TableWrap, btnSmall, actionsCls, td, th } from "./kit";
 
 const TONE = { pending: "warn", approved: "ok", rejected: "bad" };
 const LABEL = { pending: "Menunggu", approved: "Disetujui", rejected: "Ditolak" };
@@ -69,7 +69,7 @@ export default function Pembatalan() {
                   </td>
                   <td className={td}>
                     {r.status === "pending" && (
-                      <div className="flex flex-wrap gap-1.5">
+                      <div className={actionsCls}>
                         <button type="button" className={btnSmall} onClick={() => setDecide({ r, approve: true })} aria-label={`Setujui pembatalan ${r.booking_code}`}>
                           Setujui
                         </button>

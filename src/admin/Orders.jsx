@@ -4,6 +4,7 @@ import { rupiah } from "../lib/config";
 import { call, fmtDateTime, num } from "../lib/admin";
 import { isMissing, useVenues } from "../lib/extra";
 import SnackLines from "./SnackLines";
+import { supabase } from "../lib/supabase";
 import { useAsync } from "../lib/useAsync";
 import {
   Badge,
@@ -25,6 +26,7 @@ import {
   btnGhost,
   btnPrimary,
   btnSmall,
+  filtersCls,
   cardFlat,
   td,
   th,
@@ -82,7 +84,7 @@ export function OrderDetail({ code, onClose, onChanged }) {
               <p className="mt-1 text-sm">
                 {venue ? venue.name : o.cinema_name} · {o.studio}
               </p>
-              {venue && <p className="text-xs text-muted">Jadwal dari {o.cinema_name}</p>}
+              
               <p className="text-sm">Tayang {fmtDateTime(o.starts_at)}</p>
               <p className="mt-1 text-sm">
                 Kursi: <b>{o.seats.join(", ")}</b>
@@ -265,6 +267,8 @@ export default function Orders() {
     [applied, offset],
   );
 
+  const venueOf = useVenues((data?.rows || []).map((o) => o.booking_code)); // bioskop pilihan pembeli
+
   // ?q=KODE dari tautan lain (mis. Ringkasan) membuka detail satu kali saja, bukan setiap data dimuat ulang
   const fromLink = useRef(/^KSK-/i.test(params.get("q") || ""));
   useEffect(() => {
@@ -292,6 +296,12 @@ export default function Orders() {
         all.push(...page.rows);
         if (all.length >= page.total || !page.rows.length) break;
       }
+      // nama bioskop pilihan pembeli untuk semua baris, bukan hanya halaman yang tampil
+      const names = {};
+      for (let i = 0; i < all.length; i += 50) {
+        const { data: meta } = await supabase.rpc("booking_meta_for", { p_codes: all.slice(i, i + 50).map((o) => o.booking_code) });
+        Object.assign(names, meta || {});
+      }
       const head = [
         "Kode",
         "Dipesan",
@@ -315,7 +325,7 @@ export default function Orders() {
           o.created_at,
           o.customer_name,
           o.movie_title,
-          o.cinema_name,
+          names[o.booking_code]?.name || o.cinema_name,
           o.starts_at,
           o.seats.join(" "),
           o.base,
@@ -388,7 +398,7 @@ export default function Orders() {
             Cari
           </button>
         </form>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className={filtersCls}>
           <FilterSelect
             id="f-status"
             label="Status"
@@ -401,7 +411,7 @@ export default function Orders() {
           </FilterSelect>
           <FilterSelect
             id="f-bioskop"
-            label="Bioskop"
+            label="Cabang"
             value={applied.cinema}
             onChange={(v) => set("cinema", v)}
           >
@@ -451,8 +461,8 @@ export default function Orders() {
       )}
       {data && data.total > 0 && (
         <>
-          <p className="mb-2 text-sm text-ink-2">
-            {num(data.total)} pesanan, total <b>{rupiah(data.sum_total)}</b>
+          <p className="mb-3 text-sm text-ink-2">
+            <b className="text-ink">{num(data.total)} pesanan</b>, total <b className="tnum text-ink">{rupiah(data.sum_total)}</b>
           </p>
           <TableWrap label="Daftar pesanan">
             <table className="w-full min-w-[46rem]">
@@ -486,7 +496,7 @@ export default function Orders() {
                     <td className={td}>
                       {o.movie_title}
                       <div className="text-xs text-muted">
-                        {o.cinema_name} · {fmtDateTime(o.starts_at)}
+                        {venueOf(o.booking_code)?.name || o.cinema_name}, {fmtDateTime(o.starts_at)}
                       </div>
                     </td>
                     <td className={td}>{o.n_seats}</td>

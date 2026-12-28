@@ -6,13 +6,12 @@ import { useAsync } from "../lib/useAsync";
 import { useAuth } from "../lib/auth";
 import { supabase, unwrap } from "../lib/supabase";
 import { SITE } from "../lib/site";
-import { cinemaCoords } from "../lib/geo";
-import { CITIES, SHARE_REAL, fmtKm, hash100, haversineKm, realKey, saveRealCinema } from "../lib/nearby";
-import { useRealCinemas } from "../lib/useRealCinemas";
+import { SHARE_REAL, hash100, realKey, saveRealCinema } from "../lib/nearby";
 import { isPremium, seatCode, seatPrice, sortSeats } from "../lib/seats";
 import { kelasBioskop, kelasKursi, kursiTerkunci, lengkapiPaket, namaTingkat } from "../lib/kursi";
 import { seatState as fetchSeatState } from "../lib/extra";
-import { Empty, ErrorBox, Field, Flash, Page, Skeleton, btnGhost, btnPrimary, cardFlat, inputCls } from "./kit";
+import { Empty, ErrorBox, Field, Flash, Page, SearchBox, Skeleton, btnGhost, btnPrimary, cardFlat, inputCls } from "./kit";
+import VenuePicker, { useVenue } from "./VenuePicker";
 
 // Penjualan di loket: kasir menjual kursi lewat panel admin ini. Kursinya disimpan di tabel pesanan YANG SAMA
 // dengan pesanan online, jadi satu kursi hanya bisa terjual sekali di mana pun dibeli: aturan UNIQUE
@@ -83,7 +82,7 @@ function Recap({ tick }) {
   if (error) return null;
   const sum = (k) => (data || []).reduce((n, r) => n + Number(r[k]), 0);
   return (
-    <section aria-labelledby="rekap-judul" className={`${cardFlat} mt-5 p-4 sm:p-5`}>
+    <section aria-labelledby="rekap-judul" className={`${cardFlat} p-4 sm:p-5`}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 id="rekap-judul" className="font-display text-lg font-extrabold">Rekap kasir</h2>
         <input type="date" aria-label="Tanggal rekap" value={date} max={dayKey(new Date())} onChange={(e) => e.target.value && setDate(e.target.value)} className={`${inputCls} max-w-44`} />
@@ -141,7 +140,6 @@ export default function Loket() {
   const [day, setDay] = useState("");
   const [query, setQuery] = useState("");
   const [showAll, setShowAll] = useState(false);
-  const [showAllCinemas, setShowAllCinemas] = useState(false);
   const [selected, setSelected] = useState([]);
   const [buyer, setBuyer] = useState("");
   const [pay, setPay] = useState("tunai");
@@ -154,22 +152,8 @@ export default function Loket() {
   // sama seperti pembeli di web. Jadwal dan harganya tetap diambil dari cabang KursiKu terdekat, dan film yang tampil
   // mengikuti aturan yang sama dengan halaman bioskop di web (hash100 + SHARE_REAL).
   const byReal = !SITE.showBranches;
-  const [city, setCity] = useState("Jakarta");
-  const [realPick, setRealPick] = useState(null);
-  const cityInfo = CITIES.find((c) => c.name === city) || CITIES[0];
-  const [real, retryReal] = useRealCinemas(byReal ? { lat: cityInfo.lat, lon: cityInfo.lon } : null, 20);
-  const branches = useAsync(() => (byReal ? supabase.from("cinemas").select("*").then(unwrap) : Promise.resolve([])), []);
-  const base = useMemo(() => {
-    if (!byReal || !realPick) return null;
-    let best = null;
-    for (const c of branches.data || []) {
-      const p = cinemaCoords(c);
-      if (!p) continue;
-      const d = haversineKm(realPick.lat, realPick.lon, p.lat, p.lon);
-      if (!best || d < best.d) best = { c, d };
-    }
-    return best?.c || (branches.data || [])[0] || null;
-  }, [byReal, realPick, branches.data]);
+  const venue = useVenue(byReal);
+  const { pick: realPick, base } = venue;
 
   // jadwal 3 hari ke depan; cukup untuk kasir
   const list = useAsync(async () => {
@@ -222,7 +206,7 @@ export default function Loket() {
       const rows = r.error
         ? unwrap(await supabase.from("bookings").select("seat_code, customer_name").eq("showtime_id", showtimeId)).map((x) => [x.seat_code, isLoket(x.customer_name) ? "loket" : "online"])
         : Object.entries(r.data);
-      const extra = await fetchSeatState(showtimeId); // ditahan pembeli online yang sedang membayar, atau ditutup
+      const extra = await fetchSeatState(showtimeId, realPick ? realKey(realPick.id) : null, showtime?.studio); // ditahan pembeli online yang sedang membayar, atau ditutup
       setSeatState({ loading: false, error: "", showtime, taken: new Map([...[...extra.held, ...extra.closed].map((c) => [c, "off"]), ...rows]) });
     } catch (e) {
       setSeatState((s) => ({ ...s, loading: false, error: e.message }));
@@ -308,7 +292,7 @@ export default function Loket() {
     <Page
       id="loket-admin"
       title="Jual di loket"
-      sub="Untuk pembeli yang datang langsung. Kursi disimpan di database yang sama dengan pesanan online, jadi satu kursi tidak mungkin terjual dua kali."
+      sub="Untuk pembeli yang datang langsung. Kursinya sama dengan yang dijual online, jadi tidak bisa terjual dua kali."
     >
       <Flash flash={flash} onClose={() => setFlash(null)} />
       {list.error && <ErrorBox message={list.error} onRetry={list.reload} />}
@@ -319,35 +303,11 @@ export default function Loket() {
 
       {/* LANGKAH 1: pilih bioskop, hari, lalu jam tayang */}
       {list.data && (upcoming.length > 0 || byReal) && !showtime && (
-        <section aria-label="Pilih jadwal" className={`${cardFlat} space-y-4 p-4 sm:p-5`}>
-          <div>
-            <p className="mb-2 text-sm font-bold">1. Bioskop</p>
+        <section aria-label="Pilih jadwal" className="grid gap-5 xl:grid-cols-[22rem_minmax(0,1fr)] xl:items-start">
+          <div className={`${cardFlat} p-4 sm:p-5`}>
+            <h2 className="mb-3 text-lg font-extrabold tracking-tight">Pilih bioskop</h2>
             {byReal ? (
-              <>
-                <Field label="Kota" className="mb-3 max-w-xs">
-                  <select value={city} onChange={(e) => { setCity(e.target.value); setRealPick(null); }} className={inputCls}>
-                    {[...CITIES].sort((a, b) => a.name.localeCompare(b.name, "id")).map((c) => (
-                      <option key={c.name} value={c.name}>{c.name}</option>
-                    ))}
-                  </select>
-                </Field>
-                {real.status === "loading" && <p role="status" className="text-sm text-muted">Mencari XXI, CGV, dan bioskop lain di {city}… (server peta gratis bisa butuh 10–20 detik)</p>}
-                {real.status === "error" && <ErrorBox message={real.error} onRetry={retryReal} />}
-                {real.status === "done" && real.items.length === 0 && <p className="text-sm text-muted">Tidak ada bioskop tercatat di {city}. Coba kota lain.</p>}
-                <div className="flex flex-wrap gap-2" role="group" aria-label="Bioskop">
-                  {real.items.slice(0, showAllCinemas ? undefined : 12).map((b) => (
-                    <Pill key={b.id} active={realPick?.id === b.id} onClick={() => { saveRealCinema(b); setRealPick(b); setShowAll(false); }}>
-                      {b.name} <span className="text-xs font-normal opacity-70">· {fmtKm(b.km)}</span>
-                    </Pill>
-                  ))}
-                </div>
-                {real.items.length > 12 && (
-                  <button type="button" onClick={() => setShowAllCinemas((a) => !a)} aria-expanded={showAllCinemas} className={`${btnGhost} mt-3`}>
-                    {showAllCinemas ? "Tampilkan 12 bioskop pertama saja" : `Tampilkan semua ${real.items.length} bioskop`}
-                  </button>
-                )}
-                {!realPick && real.status === "done" && real.items.length > 0 && <p className="mt-3 text-sm text-muted">Pilih bioskop untuk melihat jadwalnya.</p>}
-              </>
+              <VenuePicker venue={venue} id="loket" onPick={(b) => { saveRealCinema(b); venue.setPick(b); setShowAll(false); }} />
             ) : (
               <div className="flex flex-wrap gap-2" role="group" aria-label="Bioskop">
                 {cinemas.map((c) => (
@@ -358,9 +318,11 @@ export default function Loket() {
               </div>
             )}
           </div>
-          {(!byReal || realPick) && (<>
-          <div>
-            <p className="mb-2 text-sm font-bold">2. Hari</p>
+          <div className="min-w-0 space-y-5">
+          {byReal && !realPick && <Empty title="Belum ada bioskop dipilih" icon="pin">Pilih bioskop dulu, lalu jam tayangnya muncul di sini.</Empty>}
+          {(!byReal || realPick) && (<div className={`${cardFlat} space-y-4 p-4 sm:p-5`}>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-lg font-extrabold tracking-tight">{realPick?.name || "Jadwal"}</h2>
             <div className="flex flex-wrap gap-2" role="group" aria-label="Hari tayang">
               {days.map((d) => (
                 <Pill key={d} active={d === activeDay} onClick={() => { setDay(d); setShowAll(false); }}>
@@ -370,10 +332,7 @@ export default function Loket() {
             </div>
           </div>
           <div>
-            <p className="mb-2 text-sm font-bold">3. Film dan jam tayang</p>
-            <Field label="Cari film" className="mb-3 max-w-sm">
-              <input value={query} onChange={(e) => { setQuery(e.target.value); setShowAll(false); }} placeholder="Ketik judul film…" className={inputCls} />
-            </Field>
+            <div className="mb-3"><SearchBox id="loket-film" label="Cari film" value={query} onChange={(v) => { setQuery(v); setShowAll(false); }} placeholder="Cari judul film" /></div>
             {films.length === 0 ? (
               <p className="rounded-xl border-2 border-dashed border-line-strong p-4 text-sm text-muted">
                 Tidak ada jadwal untuk pilihan ini{query ? ` dengan kata "${query}"` : ""}.
@@ -407,7 +366,9 @@ export default function Loket() {
               </button>
             )}
           </div>
-          </>)}
+          </div>)}
+          <Recap tick={recapTick} />
+          </div>
         </section>
       )}
 
@@ -438,7 +399,7 @@ export default function Loket() {
                   {stat(counts.loket, "Loket", "bg-tile-yellow")}
                 </div>
                 <div aria-hidden="true" className="mx-auto mb-1 h-2 w-4/5 rounded-b-[50%] border-x-2 border-b-4 border-edge bg-raised" />
-                <p className="mb-5 text-center text-[11px] font-bold tracking-widest text-muted">LAYAR</p>
+                <p className="mb-5 text-center text-xs font-bold text-muted">Layar</p>
                 <div className="overflow-x-auto pb-2">
                   <div className="mx-auto w-fit space-y-2">
                     {ROWS_FROM_SCREEN.map((row) => (
@@ -522,7 +483,7 @@ export default function Loket() {
           )}
         </section>
       )}
-      <Recap tick={recapTick} />
+      {(showtimeId || !(list.data && (upcoming.length > 0 || byReal))) && <div className="mt-5"><Recap tick={recapTick} /></div>}
     </Page>
   );
 }

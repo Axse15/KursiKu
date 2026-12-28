@@ -179,12 +179,24 @@ const PAGES = {
 export default function Info({ page }) {
   const p = PAGES[page]
   const Body = p.Body
+  const links = [['/faq', 'Pertanyaan umum'], ['/bantuan', 'Pusat bantuan'], ['/tentang', 'Tentang kami'], ['/syarat', 'Syarat penggunaan'], ['/privasi', 'Kebijakan privasi'], ...(SITE.email ? [['/kontak', 'Hubungi kami']] : [])]
   return (
-    <div className="mx-auto max-w-3xl">
+    <div>
       <PageHead id="info-judul" title={p.title} sub={p.sub} tone={p.tone} />
-      <section aria-labelledby="info-judul" className="mt-6">
-        <Body />
-      </section>
+      <div className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[15rem_minmax(0,1fr)] lg:items-start lg:gap-10">
+        <nav aria-label="Halaman informasi" className="min-w-0 lg:sticky lg:top-24">
+          <ul className="no-bar -mx-4 flex gap-2 overflow-x-auto px-4 pb-1 lg:mx-0 lg:flex-col lg:px-0">
+            {links.map(([to, label]) => (
+              <li key={to} className="shrink-0">
+                <Link to={to} aria-current={to === `/${page}` ? 'page' : undefined} className={`flex min-h-11 items-center rounded-xl border-2 px-4 text-sm font-bold ${to === `/${page}` ? 'border-edge bg-ink text-page' : 'border-edge bg-panel hover:bg-raised lg:border-transparent lg:bg-transparent'}`}>{label}</Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+        <section aria-labelledby="info-judul" className="min-w-0 max-w-3xl">
+          <Body />
+        </section>
+      </div>
     </div>
   )
 }

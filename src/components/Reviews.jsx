@@ -92,7 +92,7 @@ export default function Reviews({ movieId }) {
       {data.items.length === 0 ? (
         <p className="nb-flat p-4 text-sm text-ink-2">Belum ada ulasan. {!data.can_review && 'Setelah menonton, kamu bisa menulis yang pertama di sini.'}</p>
       ) : (
-        <ul className="space-y-3">
+        <ul className="grid gap-3 sm:grid-cols-2">
           {data.items.map((r, i) => (
             <li key={i} className="nb-flat p-4">
               <p className="flex flex-wrap items-baseline justify-between gap-x-3">

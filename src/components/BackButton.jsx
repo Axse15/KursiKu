@@ -27,10 +27,10 @@ export default function BackButton() {
     <button
       type="button"
       onClick={back}
-      className="nb-lift mb-5 inline-flex min-h-12 items-center gap-3 rounded-full border-2 border-edge bg-panel py-1.5 pl-1.5 pr-5 text-base font-bold text-ink shadow-nb hover:bg-raised sm:mb-6"
+      className="nb-lift mb-4 inline-flex min-h-11 items-center gap-2.5 rounded-xl border-2 border-edge bg-panel py-1 pl-1 pr-4 text-sm font-bold text-ink shadow-nb hover:bg-raised"
     >
-      <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-full border-2 border-edge bg-tile-yellow">
-        <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2.75" strokeLinecap="round" strokeLinejoin="round">
+      <span aria-hidden="true" className="grid size-8 shrink-0 place-items-center rounded-lg border-2 border-edge bg-tile-yellow">
+        <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2.75" strokeLinecap="round" strokeLinejoin="round">
           <path d="M19 12H5" />
           <path d="M11 5l-7 7 7 7" />
         </svg>

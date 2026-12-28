@@ -45,12 +45,12 @@ export default function RefundBox({ code }) {
   const [msg, setMsg] = useState('')
 
   if (error || !data) return null
-  if (data.why === 'requested') return <div className="mx-auto mt-6 max-w-3xl print:hidden"><RefundStatus status={data.status} note={data.note} /></div>
+  if (data.why === 'requested') return <div className="print:hidden"><RefundStatus status={data.status} note={data.note} /></div>
 
   const fmtDeadline = (iso) => `${fmtDate(iso)} pukul ${fmtTime(iso)}`
   if (!data.can_request) {
     const why = { too_late: 'Batas pembatalan (2 jam sebelum tayang) sudah lewat.', checked_in: 'Tiket sudah dipindai, jadi tidak bisa dibatalkan.' }[data.why]
-    return why ? <p className="mx-auto mt-6 max-w-3xl text-xs text-muted print:hidden">{why}</p> : null
+    return why ? <p className="text-xs text-muted print:hidden">{why}</p> : null
   }
 
   async function submit(e) {
@@ -65,18 +65,18 @@ export default function RefundBox({ code }) {
   }
 
   return (
-    <section aria-labelledby="batal-judul" className="nb-flat mx-auto mt-6 max-w-3xl p-4 print:hidden">
-      <h2 id="batal-judul" className="font-display text-lg font-extrabold">Batalkan tiket</h2>
+    <section aria-labelledby="batal-judul" className="nb-flat flex h-full flex-col items-start p-4 sm:p-5 print:hidden">
+      <h2 id="batal-judul" className="font-display text-lg font-extrabold tracking-tight">Batalkan tiket</h2>
       <p className="mt-1 text-sm text-ink-2">
         Bisa diajukan sampai {fmtDeadline(data.deadline)} (2 jam sebelum tayang) dan hanya kalau tiket belum dipindai. Admin yang menyetujui.
         Kursi dibebaskan dan poin yang kamu pakai dikembalikan.
       </p>
       {!open ? (
-        <button type="button" onClick={() => setOpen(true)} className={`${btnGhost} mt-3`}>
+        <button type="button" onClick={() => setOpen(true)} className={`${btnGhost} mt-4`}>
           Batalkan pesanan
         </button>
       ) : (
-        <form onSubmit={submit} className="mt-3 space-y-3">
+        <form onSubmit={submit} className="mt-3 w-full space-y-3">
           <label htmlFor="alasan-batal" className="text-sm font-bold">Alasan pembatalan</label>
           <textarea id="alasan-batal" value={reason} onChange={(e) => setReason(e.target.value)} rows={2} minLength={3} maxLength={200} required className={`${fieldCls} mt-1`} />
           {msg && <p role="alert" className="rounded-xl border-2 border-warn-line bg-warn-bg p-3 text-sm">{msg}</p>}

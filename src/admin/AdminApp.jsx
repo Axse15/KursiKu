@@ -32,36 +32,44 @@ import Snacks from "./Snacks";
 import SeatMarks from "./SeatMarks";
 import AdminReviews from "./AdminReviews";
 
-// Menu di sidebar (layar lebar), dikelompokkan.
+// Menu di sidebar (layar lebar), dikelompokkan menurut pekerjaan.
 const GROUPS = [
   {
-    label: "Operasional",
+    label: null,
+    items: [{ to: "/admin", label: "Ringkasan", icon: "grid", end: true }],
+  },
+  {
+    label: "Penjualan",
     items: [
-      { to: "/admin", label: "Ringkasan", icon: "grid", end: true },
       { to: "/admin/pesanan", label: "Pesanan", icon: "receipt" },
       { to: "/admin/validasi", label: "Validasi tiket", icon: "scan" },
       { to: "/admin/loket", label: "Jual di loket", icon: "ticket" },
-      { to: "/admin/pembatalan", label: "Pembatalan", icon: "receipt" },
+      { to: "/admin/pembatalan", label: "Pembatalan", icon: "undo" },
       { to: "/admin/bantuan", label: "Bantuan", icon: "inbox" },
-      { to: "/admin/analisis", label: "Analisis film", icon: "chart" },
     ],
   },
   {
-    label: "Katalog",
+    label: "Film dan bioskop",
     items: [
       { to: "/admin/film", label: "Film", icon: "film" },
       { to: "/admin/jadwal", label: "Jadwal", icon: "calendar" },
       { to: "/admin/bioskop", label: "Bioskop", icon: "pin" },
-      { to: "/admin/kursi", label: "Kursi", icon: "grid" },
-      { to: "/admin/makanan", label: "Makanan", icon: "tag" },
-      { to: "/admin/voucher", label: "Voucher", icon: "tag" },
-      { to: "/admin/ulasan", label: "Ulasan", icon: "inbox" },
-      { to: "/admin/promo", label: "Promo", icon: "tag" },
+      { to: "/admin/kursi", label: "Kursi", icon: "seat" },
     ],
   },
   {
-    label: "Sistem",
+    label: "Promosi",
     items: [
+      { to: "/admin/promo", label: "Promo", icon: "tag" },
+      { to: "/admin/voucher", label: "Voucher", icon: "gift" },
+      { to: "/admin/makanan", label: "Makanan", icon: "food" },
+      { to: "/admin/ulasan", label: "Ulasan", icon: "star" },
+    ],
+  },
+  {
+    label: "Laporan dan akun",
+    items: [
+      { to: "/admin/analisis", label: "Analisis film", icon: "chart" },
       { to: "/admin/pengguna", label: "Pengguna", icon: "users" },
       { to: "/admin/log", label: "Log", icon: "log" },
     ],
@@ -76,21 +84,8 @@ const TABS = [
   { to: "/admin/film", label: "Film", icon: "film" },
 ];
 // menu yang tidak muat di bar bawah, tampil di panel "Lainnya"
-const MORE = [
-  { to: "/admin/loket", label: "Jual di loket", icon: "ticket" },
-  { to: "/admin/pembatalan", label: "Pembatalan", icon: "receipt" },
-  { to: "/admin/bantuan", label: "Bantuan", icon: "inbox" },
-  { to: "/admin/analisis", label: "Analisis", icon: "chart" },
-  { to: "/admin/jadwal", label: "Jadwal", icon: "calendar" },
-  { to: "/admin/bioskop", label: "Bioskop", icon: "pin" },
-  { to: "/admin/kursi", label: "Kursi", icon: "grid" },
-  { to: "/admin/makanan", label: "Makanan", icon: "tag" },
-  { to: "/admin/voucher", label: "Voucher", icon: "tag" },
-  { to: "/admin/ulasan", label: "Ulasan", icon: "inbox" },
-  { to: "/admin/promo", label: "Promo", icon: "tag" },
-  { to: "/admin/pengguna", label: "Pengguna", icon: "users" },
-  { to: "/admin/log", label: "Log", icon: "log" },
-];
+const MORE = GROUPS.map((g) => ({ ...g, items: g.items.filter((t) => !TABS.some((x) => x.to === t.to)) })).filter((g) => g.items.length);
+const MORE_ITEMS = MORE.flatMap((g) => g.items);
 
 // tanda kursi bioskop yang sama dengan header situs pembeli
 function Logo() {
@@ -136,32 +131,24 @@ function AccountBlock({ onNavigate }) {
     navigate("/", { replace: true });
   }
 
+  const iconBtn = "grid size-10 shrink-0 place-items-center rounded-lg text-ink-2 hover:bg-raised hover:text-ink";
   return (
-    <div className="space-y-2">
-      <div className="flex items-center gap-2.5 rounded-xl bg-raised/60 p-2">
-        <Avatar user={user} size={36} />
+    <div>
+      <div className="flex items-center gap-2.5 px-1">
+        <Avatar user={user} size={34} />
         <div className="min-w-0 flex-1 leading-tight">
           <p className="truncate text-sm font-bold">{name}</p>
           <p className="truncate text-xs text-muted">{user?.email}</p>
         </div>
-        <ThemeToggle />
       </div>
-      <div className="grid grid-cols-2 gap-2">
-        <Link
-          to="/sedang-tayang"
-          onClick={onNavigate}
-          className={`${btnGhost} min-h-10 gap-1.5 whitespace-nowrap px-2 text-xs`}
-        >
+      <div className="mt-1.5 flex items-center gap-1">
+        <Link to="/sedang-tayang" onClick={onNavigate} className="flex min-h-10 flex-1 items-center gap-2 rounded-lg px-2 text-xs font-bold text-ink-2 hover:bg-raised hover:text-ink">
           <Icon name="external" className="size-4" />
           Lihat situs
         </Link>
-        <button
-          type="button"
-          onClick={leave}
-          className={`${btnGhost} min-h-10 gap-1.5 whitespace-nowrap px-2 text-xs`}
-        >
-          <Icon name="logout" className="size-4" />
-          Logout
+        <ThemeToggle />
+        <button type="button" onClick={leave} aria-label="Logout" title="Logout" className={iconBtn}>
+          <Icon name="logout" className="size-[18px]" />
         </button>
       </div>
     </div>
@@ -171,24 +158,22 @@ function AccountBlock({ onNavigate }) {
 function Sidebar() {
   return (
     <div className="flex h-full flex-col">
-      <div className="px-4 pb-2 pt-4">
+      <div className="px-4 pt-4">
         <Brand />
       </div>
 
       <nav aria-label="Menu admin" className="flex-1 overflow-y-auto px-3 pb-3">
         {GROUPS.map((g) => (
-          <div key={g.label} className="mt-4">
-            <p className="px-3 pb-1.5 text-xs font-bold text-muted">
-              {g.label}
-            </p>
-            <ul className="space-y-1">
+          <div key={g.label || "awal"} className="mt-3">
+            {g.label && <p className="px-3 pb-1 text-[11px] font-bold text-muted">{g.label}</p>}
+            <ul className="space-y-px">
               {g.items.map((t) => (
                 <li key={t.to}>
                   <NavLink
                     to={t.to}
                     end={t.end}
                     className={({ isActive }) =>
-                      `flex min-h-11 items-center gap-3 rounded-xl border-2 px-3 text-sm font-bold transition-colors ${
+                      `flex min-h-9 items-center gap-3 rounded-lg border-2 px-3 text-sm font-bold transition-colors ${
                         isActive
                           ? "border-edge bg-tile-yellow text-ink shadow-[2px_2px_0_0_var(--color-edge)]"
                           : "border-transparent text-ink-2 hover:bg-raised hover:text-ink"
@@ -205,7 +190,7 @@ function Sidebar() {
         ))}
       </nav>
 
-      <div className="border-t-2 border-line px-3 py-3">
+      <div className="border-t-2 border-line px-3 py-2">
         <AccountBlock />
       </div>
     </div>
@@ -238,8 +223,11 @@ function MoreSheet({ onClose }) {
             <Icon name="close" className="size-4" />
           </button>
         </div>
+        {MORE.map((g) => (
+        <div key={g.label} className="mb-4">
+        <p className="mb-1.5 text-xs font-bold text-muted">{g.label}</p>
         <ul className="grid grid-cols-2 gap-2">
-          {MORE.map((t) => (
+          {g.items.map((t) => (
             <li key={t.to}>
               <NavLink
                 to={t.to}
@@ -258,6 +246,8 @@ function MoreSheet({ onClose }) {
             </li>
           ))}
         </ul>
+        </div>
+        ))}
         <div className="mt-4 border-t-2 border-line pt-4">
           <AccountBlock onNavigate={onClose} />
         </div>
@@ -269,7 +259,7 @@ function MoreSheet({ onClose }) {
 // Bar bawah di HP: ikon dalam kotak kecil, yang aktif berwarna kuning (sama dengan bar bawah situs pembeli).
 function BottomBar({ onMore, moreOpen }) {
   const { pathname } = useLocation();
-  const inMore = MORE.some(
+  const inMore = MORE_ITEMS.some(
     (t) => pathname === t.to || pathname.startsWith(`${t.to}/`),
   );
   const pill = (on) =>
@@ -405,7 +395,7 @@ export default function AdminApp() {
   }
 
   return (
-    <div className="min-h-screen lg:grid lg:grid-cols-[17rem_minmax(0,1fr)]">
+    <div className="min-h-screen lg:grid lg:grid-cols-[15rem_minmax(0,1fr)]">
       <a
         href="#konten-admin"
         className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-xl focus:border-2 focus:border-edge focus:bg-panel focus:px-4 focus:py-2 focus:text-sm focus:font-bold"
@@ -429,7 +419,7 @@ export default function AdminApp() {
         <main
           id="konten-admin"
           tabIndex={-1}
-          className="mx-auto w-full max-w-6xl px-4 pb-28 pt-6 outline-none sm:px-6 sm:pt-8 lg:px-8 lg:pb-8"
+          className="mx-auto w-full max-w-[84rem] px-4 pb-28 pt-5 outline-none sm:px-6 sm:pt-6 lg:px-8 lg:pb-10"
         >
           <Routes>
             <Route index element={<Overview />} />

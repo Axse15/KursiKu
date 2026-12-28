@@ -10,6 +10,7 @@ import {
   saw,
 } from "../lib/spk";
 import { num } from "../lib/admin";
+import { Legend, StackBar } from "./charts";
 import {
   Card,
   Empty,
@@ -18,6 +19,7 @@ import {
   Page,
   Skeleton,
   Stat,
+  StatRow,
   TableWrap,
   btnGhost,
   cardFlat,
@@ -80,7 +82,7 @@ export default function Analysis() {
     <Page
       id="analisis"
       title="Analisis film"
-      sub="Dasar hitungan peringkat di halaman Terlaris: nilai tiap film, bobot tiap kriteria, dan skor akhirnya. Ubah bobot untuk mencoba. Hasilnya tidak mengubah halaman Terlaris."
+      sub="Dasar peringkat di halaman Terlaris. Geser bobot untuk mencoba, halaman Terlaris tidak ikut berubah."
       actions={
         <FilterSelect
           id="analisis-hari"
@@ -109,8 +111,8 @@ export default function Analysis() {
       )}
 
       {calc && calc.n > 0 && (
-        <div className="space-y-6">
-          <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
+        <div className="space-y-5">
+          <StatRow>
             <Stat
               label="Peringkat 1"
               icon="chart"
@@ -135,23 +137,14 @@ export default function Analysis() {
               value={num(calc.n)}
               sub="Sedang tayang atau ada penjualan"
             />
-          </div>
+          </StatRow>
 
+          <div className="grid gap-5 xl:grid-cols-[20rem_minmax(0,1fr)] xl:items-start">
           <Card
             title="Bobot penilaian"
             sub="Makin besar bobot, makin berpengaruh kriteria itu pada skor. Totalnya otomatis dibuat 100%."
-            aside={
-              <button
-                type="button"
-                onClick={() => setWeights({ ...DEFAULT_WEIGHTS })}
-                disabled={isDefault}
-                className={`${btnGhost} min-h-10 text-xs`}
-              >
-                Kembalikan bobot bawaan
-              </button>
-            }
           >
-            <div className="grid gap-x-8 gap-y-5 sm:grid-cols-2">
+            <div className="grid gap-x-8 gap-y-5 sm:grid-cols-2 xl:grid-cols-1">
               {CRITERIA.map((c) => (
                 <div key={c.key}>
                   <div className="flex items-baseline justify-between gap-3">
@@ -187,9 +180,12 @@ export default function Analysis() {
                 </div>
               ))}
             </div>
+            <button type="button" onClick={() => setWeights({ ...DEFAULT_WEIGHTS })} disabled={isDefault} className={`${btnGhost} mt-5 w-full`}>
+              Kembalikan bobot bawaan
+            </button>
             <p
               role="status"
-              className={`${cardFlat} mt-5 bg-raised/40 p-3 text-xs ${isDefault ? "text-muted" : "text-ink"}`}
+              className={`mt-3 text-xs ${isDefault ? "text-muted" : "text-ink"}`}
             >
               {equalFallback
                 ? "Semua bobot 0, jadi keempat kriteria dihitung sama rata."
@@ -199,15 +195,27 @@ export default function Analysis() {
             </p>
           </Card>
 
+          <div className="min-w-0 space-y-5">
+          <Card title="Asal skor tiap film" sub="Panjang batang adalah skor akhir, warnanya menunjukkan kriteria yang menyumbang.">
+            <Legend items={CRITERIA.map((c) => c.label)} />
+            <ol className="mt-4 space-y-3">
+              {calc.mine.rows.slice(0, 10).map((r) => (
+                <li key={r.movie.id} className="grid grid-cols-[1.5rem_minmax(0,1fr)_3rem] items-center gap-x-3 gap-y-1 sm:grid-cols-[1.5rem_11rem_minmax(0,1fr)_3rem]">
+                  <span className="tnum col-start-1 row-start-1 text-right text-sm font-extrabold text-muted">{r.rank}</span>
+                  <span className="col-start-2 row-start-1 truncate text-sm font-bold">{r.movie.title}</span>
+                  <span className="col-span-3 col-start-1 row-start-2 sm:col-span-1 sm:col-start-3 sm:row-start-1">
+                    <StackBar parts={CRITERIA.map((c) => ({ k: c.label, v: share[c.key] * r.norm[c.key] }))} label={`${r.movie.title}: ${CRITERIA.map((c) => `${c.label} ${Math.round(share[c.key] * r.norm[c.key] * 100)}`).join(", ")}`} />
+                  </span>
+                  <span className="tnum col-start-3 row-start-1 text-right text-sm font-extrabold sm:col-start-4">{pct(r.score)}</span>
+                </li>
+              ))}
+            </ol>
+          </Card>
+
           <section aria-labelledby="peringkat-analisis">
-            <h2
-              id="peringkat-analisis"
-              className="mb-3 text-lg font-extrabold tracking-tight"
-            >
-              Peringkat
-            </h2>
+            <h2 id="peringkat-analisis" className="mb-3 text-lg font-extrabold tracking-tight">Nilai tiap kriteria</h2>
             <TableWrap label="Peringkat film">
-              <table className="w-full min-w-[46rem]">
+              <table className="w-full min-w-[40rem]">
                 <thead>
                   <tr>
                     <th className={th}>#</th>
@@ -231,24 +239,7 @@ export default function Analysis() {
                       <td className={td}>
                         {r.values.rating > 0 ? r.values.rating.toFixed(1) : "-"}
                       </td>
-                      <td className={td}>
-                        <div className="flex min-w-[7rem] items-center gap-2">
-                          <div
-                            className="h-2.5 flex-1 overflow-hidden rounded-full border-2 border-line-strong bg-raised"
-                            aria-hidden="true"
-                          >
-                            <div
-                              className="h-full rounded-full bg-accent"
-                              style={{
-                                width: `${Math.max(2, r.score * 100)}%`,
-                              }}
-                            />
-                          </div>
-                          <span className="w-10 shrink-0 text-right font-bold">
-                            {pct(r.score)}
-                          </span>
-                        </div>
-                      </td>
+                      <td className={`${td} tnum font-bold sm:text-right`}>{pct(r.score)}</td>
                       {!isDefault && (
                         <td className={`${td} whitespace-nowrap`}>
                           <Move by={calc.baseRank.get(r.movie.id) - r.rank} />
@@ -274,8 +265,8 @@ export default function Analysis() {
             <div className="mt-4 space-y-4">
               <ol className="list-decimal space-y-1.5 pl-5 text-ink-2">
                 <li>
-                  Setiap film punya nilai untuk empat kriteria (tabel peringkat
-                  di atas).
+                  Setiap film punya nilai untuk empat kriteria (tabel di
+                  atas).
                 </li>
                 <li>
                   Nilai dinormalisasi: nilai film dibagi nilai terbesar di
@@ -336,6 +327,8 @@ export default function Analysis() {
               </TableWrap>
             </div>
           </details>
+          </div>
+          </div>
         </div>
       )}
     </Page>

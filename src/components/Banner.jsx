@@ -151,7 +151,7 @@ export default function Banner({ slides, next }) {
     <section
       aria-label="Film pilihan hari ini"
       aria-roledescription="carousel"
-      className="flex h-full flex-col"
+      className="flex flex-col"
       onPointerEnter={(e) => e.pointerType === 'mouse' && setHover(true)}
       onPointerLeave={() => setHover(false)}
       onFocus={(e) => e.target.matches?.(':focus-visible') && setFocused(true)}

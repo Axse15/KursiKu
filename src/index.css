@@ -46,6 +46,12 @@
   --color-tile-lilac: #372b5e;
   --color-tile-orange: #4b2f18;
 
+  /* warna grafik, sudah dicek untuk buta warna dan kontras terhadap latar kartu */
+  --color-c1: #e85a7a;
+  --color-c2: #4a8fe0;
+  --color-c3: #b98500;
+  --color-c4: #1c9c78;
+
   --color-warn-bg: rgb(251 191 36 / 0.1);
   --color-warn-line: rgb(251 191 36 / 0.5);
   --color-warn: #fcd34d;
@@ -85,6 +91,11 @@
   --color-tile-green: #bff0c8;
   --color-tile-lilac: #d8c8ff;
   --color-tile-orange: #ffd0a0;
+
+  --color-c1: #e8456a;
+  --color-c2: #2a78d6;
+  --color-c3: #b87a00;
+  --color-c4: #0f8f6f;
 
   --color-warn-bg: #fffbeb;
   --color-warn-line: #d97706;
@@ -543,4 +554,21 @@ h3 {
 }
 @media print {
   .rl { display: none; }
+}
+
+/* Tabel admin di HP: tiap baris menjadi satu kartu berisi pasangan nama kolom dan isinya, jadi tidak perlu digeser ke samping.
+   Nama kolomnya diisi TableWrap (kit.jsx) lewat data-label. */
+@media (max-width: 639px) {
+  .tbl table { display: block; min-width: 0; }
+  .tbl thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .tbl tbody { display: block; }
+  .tbl tr { display: block; padding: 0.875rem 1rem; border-bottom: 2px solid var(--color-line); }
+  .tbl tbody tr:last-child { border-bottom: 0; }
+  .tbl td { display: block; position: relative; padding: 0.2rem 0 0.2rem 7.75rem; border: 0; min-height: 1.6rem; max-width: none; white-space: normal; text-align: left; }
+  .tbl td::before { content: attr(data-label); position: absolute; left: 0; top: 0.25rem; font-size: 0.75rem; font-weight: 700; color: var(--color-muted); }
+  .tbl td:first-child, .tbl td[data-label="Aksi"] { padding-left: 0; }
+  .tbl td:first-child { padding-bottom: 0.4rem; }
+  .tbl td:first-child::before, .tbl td[data-label="Aksi"]::before { content: none; }
+  .tbl td[data-label="Aksi"] { padding-top: 0.6rem; }
+  .tbl td[data-label="Aksi"]:empty { display: none; }
 }

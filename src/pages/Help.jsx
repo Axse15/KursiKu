@@ -7,7 +7,7 @@ import { fmtWhen } from '../lib/config'
 import { HELP_CATEGORIES, HELP_STATUS, helpText, isMissing } from '../lib/extra'
 import { SITE } from '../lib/site'
 import PageHead from '../components/PageHead'
-import { Chip, Empty, ErrorBox, SectionTitle, Skeleton, btnGhost, btnPrimary, fieldCls } from '../components/ui'
+import { Chip, Empty, ErrorBox, Skeleton, btnGhost, btnPrimary, fieldCls } from '../components/ui'
 
 const CODE_OK = /^KSK-[A-Z0-9]{6}$/
 
@@ -105,10 +105,10 @@ export default function Help() {
   }, [data])
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
+    <div className="space-y-6">
       <PageHead id="bantuan-judul" title="Pusat bantuan" tone="blue" sub="Ada kendala atau saran? Tulis di sini, tim KursiKu membalasnya di halaman ini." />
       <p className="text-sm">
-        Jawaban cepat ada di <Link to="/faq" className="font-bold text-accent-ink underline">Pertanyaan umum</Link>.
+        Jawaban cepat ada di <Link to="/faq" className="font-bold text-accent-ink underline">Pertanyaan umum</Link>. Kode dan QR tiketmu ada di <Link to="/riwayat" className="font-bold text-accent-ink underline">Riwayat pesanan</Link>.
         {SITE.email && <> Bisa juga lewat email <a href={`mailto:${SITE.email}`} className="font-bold text-accent-ink underline">{SITE.email}</a>.</>}
       </p>
       {authLoading ? <Skeleton className="h-60" /> : !user ? (
@@ -117,16 +117,15 @@ export default function Help() {
           <Link to="/masuk" onClick={rememberReturn} className={`${btnPrimary} mt-3`}>Masuk</Link>
         </Empty>
       ) : (
-        <>
+        <div className="grid gap-6 lg:grid-cols-2 lg:items-start">
           <NewReport code={CODE_OK.test(asked) ? asked : ''} onSent={reload} />
-          {error && <ErrorBox message={error} onRetry={reload} />}
-          {data?.length > 0 && (
-            <section aria-labelledby="laporanmu">
-              <SectionTitle id="laporanmu">Laporanmu</SectionTitle>
-              <div className="space-y-3">{data.map((t) => <Thread key={t.id} t={t} onChange={reload} />)}</div>
-            </section>
-          )}
-        </>
+          <section aria-labelledby="laporanmu">
+            <h2 id="laporanmu" className="mb-3 font-display text-xl font-extrabold">Laporanmu</h2>
+            {error && <ErrorBox message={error} onRetry={reload} />}
+            {data?.length === 0 && <p className="rounded-xl border-2 border-dashed border-line-strong p-5 text-sm text-muted">Belum ada laporan. Balasan dari tim KursiKu muncul di sini.</p>}
+            {data?.length > 0 && <div className="space-y-3">{data.map((t) => <Thread key={t.id} t={t} onChange={reload} />)}</div>}
+          </section>
+        </div>
       )}
     </div>
   )

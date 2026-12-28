@@ -1,140 +1,60 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { rupiah } from "../lib/config";
-import { call, fmtDateTime, fmtShortDate, num } from "../lib/admin";
+import { call, fmtDateTime, num } from "../lib/admin";
+import { useMovieArt, useVenues } from "../lib/extra";
 import { useAsync } from "../lib/useAsync";
-import {
-  Card,
-  ErrorBox,
-  FilterSelect,
-  Page,
-  Skeleton,
-  Stat,
-  TableWrap,
-  td,
-  th,
-} from "./kit";
+import { Poster } from "../components/ui";
+import SnackArt from "../components/SnackArt";
+import { Columns, DailyChart, Meter, PriceSteps, RankBars } from "./charts";
+import { Card, ErrorBox, FilterSelect, Icon, Page, Skeleton, Stat, StatRow, TableWrap, td, th } from "./kit";
 
 const SEATS_PER_STUDIO = 80; // 8 baris x 10 kolom
+const DAYS = ["Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Minggu"];
 
-// Daftar batang mendatar: satu baris per item, lebar batang = bagian dari yang terbesar.
-function BarList({ rows, valueOf, labelOf, subOf, fmt }) {
-  const max = Math.max(1, ...rows.map(valueOf));
-  if (!rows.length)
-    return (
-      <p className="text-sm text-muted">Belum ada data pada periode ini.</p>
-    );
+// Pekerjaan yang menunggu admin. Tidak tampil kalau tidak ada.
+function Todo() {
+  const { data } = useAsync(async () => {
+    const [refunds, helps] = await Promise.all([call("admin_refund_requests").catch(() => []), call("admin_help_list", { p_closed: false }).catch(() => [])]);
+    return { refund: (refunds || []).filter((r) => r.status === "pending").length, help: (helps || []).filter((h) => h.status === "open").length };
+  }, []);
+  const items = [
+    ["/admin/pembatalan", "undo", data?.refund, "pembatalan menunggu keputusan"],
+    ["/admin/bantuan", "inbox", data?.help, "laporan belum dibalas"],
+  ].filter((x) => x[2] > 0);
+  if (!items.length) return null;
   return (
-    <ol className="space-y-3.5">
-      {rows.map((r, i) => (
-        <li key={r.movie_id ?? r.cinema_id ?? i}>
-          <div className="flex items-baseline justify-between gap-3 text-sm">
-            <span className="min-w-0 truncate font-bold">{labelOf(r)}</span>
-            <span className="shrink-0 font-bold">{fmt(valueOf(r))}</span>
-          </div>
-          <div
-            className="mt-1.5 h-3 overflow-hidden rounded-full border-2 border-line-strong bg-raised"
-            aria-hidden="true"
-          >
-            <div
-              className="h-full rounded-full bg-accent"
-              style={{ width: `${Math.max(3, (valueOf(r) / max) * 100)}%` }}
-            />
-          </div>
-          {subOf && <p className="mt-1 text-xs text-muted">{subOf(r)}</p>}
+    <ul aria-label="Perlu ditangani" className="flex flex-wrap gap-3">
+      {items.map(([to, icon, n, text]) => (
+        <li key={to} className="min-w-0 flex-1 basis-64">
+          <Link to={to} className="flex min-h-14 items-center gap-3 rounded-2xl border-2 border-edge bg-tile-yellow px-4 text-sm font-bold hover:brightness-95">
+            <Icon name={icon} />
+            <span className="flex-1">{n} {text}</span>
+            <span className="underline">Buka</span>
+          </Link>
         </li>
       ))}
-    </ol>
-  );
-}
-
-// Grafik batang pendapatan per hari. Isinya juga tersedia sebagai tabel untuk pembaca layar.
-function DailyChart({ daily }) {
-  const max = Math.max(1, ...daily.map((d) => d.revenue));
-  const total = daily.reduce((s, d) => s + d.revenue, 0);
-  const best = daily.reduce(
-    (b, d) => (d.revenue > b.revenue ? d : b),
-    daily[0] || { revenue: 0, day: "" },
-  );
-  return (
-    <div>
-      <div
-        role="img"
-        aria-label={`Grafik pendapatan harian selama ${daily.length} hari. Total ${rupiah(total)}. Hari terbaik ${fmtShortDate(best.day)} dengan ${rupiah(best.revenue)}.`}
-        className="flex h-48 items-end gap-px rounded-xl border-2 border-line-strong bg-raised/50 p-2 sm:gap-1"
-      >
-        {daily.map((d) => (
-          <div
-            key={d.day}
-            className="flex h-full min-w-0 flex-1 items-end"
-            title={`${fmtShortDate(d.day)}: ${rupiah(d.revenue)} (${d.orders} pesanan)`}
-          >
-            <div
-              className="w-full rounded-t-md border border-edge bg-accent"
-              style={{
-                height: `${d.revenue ? Math.max(3, (d.revenue / max) * 100) : 1}%`,
-              }}
-            />
-          </div>
-        ))}
-      </div>
-      <div
-        className="mt-1.5 flex justify-between text-xs text-muted"
-        aria-hidden="true"
-      >
-        <span>{fmtShortDate(daily[0]?.day)}</span>
-        <span>{fmtShortDate(daily[daily.length - 1]?.day)}</span>
-      </div>
-      <details className="mt-3 text-sm">
-        <summary className="cursor-pointer font-bold">
-          Lihat sebagai tabel
-        </summary>
-        <div className="mt-2 max-h-72 overflow-auto rounded-xl border-2 border-line-strong">
-          <table className="w-full">
-            <thead>
-              <tr>
-                <th className={th}>Tanggal</th>
-                <th className={th}>Pesanan</th>
-                <th className={th}>Tiket</th>
-                <th className={th}>Pendapatan</th>
-              </tr>
-            </thead>
-            <tbody>
-              {[...daily].reverse().map((d) => (
-                <tr key={d.day}>
-                  <td className={td}>{fmtShortDate(d.day)}</td>
-                  <td className={td}>{d.orders}</td>
-                  <td className={td}>{d.tickets}</td>
-                  <td className={td}>{rupiah(d.revenue)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </details>
-    </div>
+    </ul>
   );
 }
 
 export default function Overview() {
   const [days, setDays] = useState("30");
-  const { data, loading, error, reload } = useAsync(
-    () => call("admin_dashboard", { p_days: Number(days) }),
-    [days],
-  );
+  const { data, loading, error, reload } = useAsync(() => call("admin_dashboard", { p_days: Number(days) }), [days]);
+  // supabase-v34: per bioskop pilihan pembeli, makanan, dan hari tayang. Belum dijalankan = kartunya tidak tampil.
+  const { data: extra } = useAsync(() => call("admin_sales_extra", { p_days: Number(days) }).catch(() => null), [days]);
+  const artOf = useMovieArt((data?.top_movies || []).map((m) => m.movie_id));
+  const venueOf = useVenues((data?.recent || []).map((r) => r.booking_code));
+  const t = data?.totals;
+  const week = DAYS.map((d, i) => ({ key: d, label: d.slice(0, 3), long: d, value: Number(extra?.weekdays.find((w) => w.day === i + 1)?.tickets || 0) }));
 
   return (
     <Page
       id="Dashboard"
-      title="Dashboard"
-      sub="Penjualan dan jadwal tayang KursiKu dalam satu halaman."
+      title="Ringkasan"
+      sub="Penjualan dan jadwal tayang KursiKu."
       actions={
-        <FilterSelect
-          id="rentang"
-          label="Periode"
-          value={days}
-          onChange={setDays}
-        >
+        <FilterSelect id="rentang" label="Periode" value={days} onChange={setDays}>
           <option value="7">7 hari terakhir</option>
           <option value="30">30 hari terakhir</option>
           <option value="90">90 hari terakhir</option>
@@ -142,175 +62,86 @@ export default function Overview() {
       }
     >
       {error && <ErrorBox message={error} onRetry={reload} />}
-      {loading && !data && (
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          {[0, 1, 2, 3].map((i) => (
-            <Skeleton key={i} className="h-28" />
-          ))}
-        </div>
-      )}
+      {loading && !data && <div className="space-y-5"><Skeleton className="h-24" /><Skeleton className="h-80" /></div>}
 
       {data && (
-        <div className="space-y-6">
-          <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-            <Stat
-              label="Pendapatan"
-              icon="money"
-              tone="green"
-              value={rupiah(data.totals.revenue)}
-              sub={`${days} hari terakhir`}
-              className="col-span-2 lg:col-span-1"
-            />
-            <Stat
-              label="Pesanan"
-              icon="receipt"
-              tone="yellow"
-              value={num(data.totals.orders)}
-              sub={`${num(data.totals.tickets)} tiket terjual`}
-            />
-            <Stat
-              label="Tiket sudah dipindai"
-              icon="scan"
-              tone="blue"
-              value={num(data.totals.checked_in)}
-              sub={
-                data.totals.orders
-                  ? `${Math.round((data.totals.checked_in / data.totals.orders) * 100)}% dari pesanan`
-                  : "Belum ada pesanan"
-              }
-            />
-            <Stat
-              label="Tayang hari ini"
-              icon="calendar"
-              tone="lilac"
-              value={`${data.today.showtimes} jadwal`}
-              sub={
-                data.today.showtimes
-                  ? `${data.today.sold} dari ${data.today.showtimes * SEATS_PER_STUDIO} kursi terisi`
-                  : "Tidak ada jadwal"
-              }
-              className="col-span-2 lg:col-span-1"
-            />
+        <div className="space-y-5">
+          <Todo />
+          <StatRow>
+            <Stat label="Pendapatan" icon="money" tone="green" value={rupiah(t.revenue)} sub={`${days} hari terakhir`} />
+            <Stat label="Pesanan" icon="receipt" tone="yellow" value={num(t.orders)} sub={`${num(t.tickets)} tiket terjual`} />
+            <Stat label="Sudah dipindai" icon="scan" tone="blue" value={num(t.checked_in)} sub={t.orders ? `${Math.round((t.checked_in / t.orders) * 100)}% dari pesanan` : "Belum ada pesanan"} />
+            <Stat label="Tayang hari ini" icon="calendar" tone="lilac" value={`${data.today.showtimes} jadwal`} sub={data.today.showtimes ? `${num(data.today.sold)} dari ${num(data.today.showtimes * SEATS_PER_STUDIO)} kursi terisi` : "Tidak ada jadwal"} />
+          </StatRow>
+
+          <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_21rem]">
+            <Card title="Penjualan harian"><DailyChart daily={data.daily} /></Card>
+            <Card title="Dari harga normal ke kas" sub="Potongan yang diterima pembeli"><PriceSteps totals={t} /></Card>
           </div>
 
-          <div className="grid gap-4 sm:gap-6 lg:grid-cols-3">
-            <Card
-              title="Pendapatan per hari"
-              sub={`${days} hari terakhir`}
-              className="lg:col-span-2"
-            >
-              <DailyChart daily={data.daily} />
+          <div className="grid gap-5 lg:grid-cols-2">
+            <Card title="Film terlaris" sub="Jumlah tiket">
+              <RankBars
+                rows={data.top_movies.slice(0, 6)}
+                value={(r) => r.tickets}
+                name={(r) => r.title}
+                sub={(r) => rupiah(r.revenue)}
+                fmt={(v) => `${num(v)} tiket`}
+                lead={(r) => <Poster movie={artOf(r.movie_id) || { title: r.title, poster_from: "#4d4780", poster_to: "#1e1b33" }} showMeta={false} compact className="aspect-[2/3] w-9 shrink-0 !rounded-md" />}
+              />
             </Card>
-            <Card
-              title="Rincian potongan"
-              sub="Dari harga normal sampai yang dibayar pembeli"
-            >
-              <dl className="space-y-2.5 text-sm">
-                {[
-                  ["Harga normal", data.totals.gross],
-                  ["Diskon film harian", -data.totals.deal_discount],
-                  ["Promo", -data.totals.promo_discount],
-                  ["Tukar poin", -data.totals.points_discount],
-                ].map(([k, v]) => (
-                  <div key={k} className="flex justify-between gap-3">
-                    <dt className="text-ink-2">{k}</dt>
-                    <dd className="font-bold">
-                      {v < 0 ? `−${rupiah(-v)}` : rupiah(v)}
-                    </dd>
-                  </div>
-                ))}
-                <div className="flex justify-between gap-3 border-t-2 border-line-strong pt-2.5">
-                  <dt className="font-bold">Dibayar pembeli</dt>
-                  <dd className="font-extrabold">
-                    {rupiah(data.totals.revenue)}
-                  </dd>
-                </div>
-              </dl>
-              <p className="mt-4 rounded-xl bg-raised/60 p-3 text-xs text-muted">
-                Keterisian 7 hari ke depan:{" "}
-                <b className="text-ink">
-                  {data.occupancy.capacity
-                    ? Math.round(
-                        (data.occupancy.sold / data.occupancy.capacity) * 100,
-                      )
-                    : 0}
-                  %
-                </b>{" "}
-                ({num(data.occupancy.sold)} dari {num(data.occupancy.capacity)}{" "}
-                kursi di {data.occupancy.showtimes} jadwal).
-              </p>
+            <Card title="Pendapatan per bioskop" sub={extra ? "Bioskop yang dipilih pembeli" : "Menurut cabang jadwal"}>
+              <RankBars rows={(extra ? extra.venues : data.by_cinema).slice(0, 6)} value={(r) => Number(r.revenue)} name={(r) => r.name} sub={(r) => `${num(r.orders)} pesanan, ${num(r.tickets)} tiket`} fmt={rupiah} />
             </Card>
           </div>
 
-          <div className="grid gap-4 sm:gap-6 lg:grid-cols-2">
-            <Card title="Film terlaris" sub="Berdasarkan jumlah tiket">
-              <BarList
-                rows={data.top_movies}
-                valueOf={(r) => r.tickets}
-                labelOf={(r) => r.title}
-                subOf={(r) => rupiah(r.revenue)}
-                fmt={(v) => `${v} tiket`}
-              />
-            </Card>
-            <Card
-              title="Pendapatan per bioskop"
-              sub="Berdasarkan total dibayar"
-            >
-              <BarList
-                rows={data.by_cinema}
-                valueOf={(r) => r.revenue}
-                labelOf={(r) => r.name}
-                subOf={(r) => `${r.orders} pesanan, ${r.tickets} tiket`}
-                fmt={rupiah}
-              />
+          <div className={`grid gap-5 ${extra ? "lg:grid-cols-3" : ""}`}>
+            {extra && (
+              <Card title="Hari nonton favorit" sub="Tiket menurut hari tayang">
+                <div className="pt-5"><Columns rows={week} format={(v) => `${num(v)} tiket`} whole values every={1} height="h-40" label="Tiket per hari dalam seminggu" /></div>
+              </Card>
+            )}
+            {extra && (
+              <Card title="Makanan terlaris" sub="Porsi terjual">
+                <RankBars rows={extra.snacks.slice(0, 4)} value={(r) => Number(r.qty)} name={(r) => r.name} fmt={(v) => `${num(v)} porsi`} empty="Belum ada pesanan makanan." lead={(r) => <SnackArt name={r.name} className="size-9 shrink-0 rounded-md border-2 border-edge" />} />
+              </Card>
+            )}
+            <Card title="Kursi terisi 7 hari ke depan">
+              <Meter part={data.occupancy.sold} whole={data.occupancy.capacity} label="Kursi terisi" />
+              <p className="mt-3 text-sm text-ink-2">{num(data.occupancy.sold)} dari {num(data.occupancy.capacity)} kursi, di {num(data.occupancy.showtimes)} jadwal.</p>
+              <Link to="/admin/jadwal" className="mt-3 inline-block text-sm font-bold underline">Lihat jadwal</Link>
             </Card>
           </div>
 
           <section aria-labelledby="pesanan-terbaru">
             <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
-              <h2
-                id="pesanan-terbaru"
-                className="text-lg font-extrabold tracking-tight"
-              >
-                Pesanan terbaru
-              </h2>
-              <Link to="/admin/pesanan" className="text-sm font-bold underline">
-                Semua pesanan
-              </Link>
+              <h2 id="pesanan-terbaru" className="text-lg font-extrabold tracking-tight">Pesanan terbaru</h2>
+              <Link to="/admin/pesanan" className="text-sm font-bold underline">Semua pesanan</Link>
             </div>
             {data.recent.length === 0 ? (
               <p className="text-sm text-muted">Belum ada pesanan.</p>
             ) : (
               <TableWrap label="Daftar pesanan terbaru">
-                <table className="w-full min-w-[34rem]">
+                <table className="w-full min-w-[46rem]">
                   <thead>
                     <tr>
                       <th className={th}>Kode</th>
                       <th className={th}>Pembeli</th>
                       <th className={th}>Film</th>
                       <th className={th}>Kursi</th>
-                      <th className={th}>Total</th>
                       <th className={th}>Dipesan</th>
+                      <th className={th}>Total</th>
                     </tr>
                   </thead>
                   <tbody>
                     {data.recent.map((r) => (
                       <tr key={r.booking_code}>
-                        <td className={`${td} whitespace-nowrap`}>
-                          <Link
-                            to={`/admin/pesanan?q=${r.booking_code}`}
-                            className="font-bold underline"
-                          >
-                            {r.booking_code}
-                          </Link>
-                        </td>
+                        <td className={`${td} whitespace-nowrap`}><Link to={`/admin/pesanan?q=${r.booking_code}`} className="font-bold underline">{r.booking_code}</Link></td>
                         <td className={td}>{r.customer_name}</td>
-                        <td className={td}>{r.movie_title}</td>
+                        <td className={td}>{r.movie_title}{venueOf(r.booking_code) && <span className="block text-xs text-muted">{venueOf(r.booking_code).name}</span>}</td>
                         <td className={td}>{r.n_seats}</td>
-                        <td className={td}>{rupiah(r.total)}</td>
-                        <td className={`${td} whitespace-nowrap`}>
-                          {fmtDateTime(r.created_at)}
-                        </td>
+                        <td className={`${td} whitespace-nowrap`}>{fmtDateTime(r.created_at)}</td>
+                        <td className={`${td} tnum whitespace-nowrap font-bold sm:text-right`}>{rupiah(r.total)}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -320,11 +151,7 @@ export default function Overview() {
           </section>
 
           <p className="text-xs text-muted">
-            Sepanjang waktu: {num(data.all_time.orders)} pesanan,{" "}
-            {rupiah(data.all_time.revenue)} pendapatan,{" "}
-            {num(data.all_time.users)} akun terdaftar (
-            {num(data.all_time.buyers)} pernah membeli), {data.all_time.movies}{" "}
-            film, {data.all_time.cinemas} bioskop.
+            Sepanjang waktu: {num(data.all_time.orders)} pesanan, {rupiah(data.all_time.revenue)} pendapatan, {num(data.all_time.users)} akun terdaftar ({num(data.all_time.buyers)} pernah membeli), {data.all_time.movies} film.
           </p>
         </div>
       )}

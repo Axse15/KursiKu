@@ -8,11 +8,13 @@ import { cinemaLabel, fmtDate, fmtTime, fmtWhen } from "../lib/config";
 import { sortSeats } from "../lib/seats";
 import { kelompokKelas, studioLabel } from "../lib/kursi";
 import { classCinema } from "../lib/venue";
-import { ticketRows, useVenues } from "../lib/extra";
+import { ticketRows, useMovieArt, useVenues } from "../lib/extra";
 import {
   Chip,
   Empty,
   ErrorBox,
+  Poster,
+  SectionTitle,
   Skeleton,
   Sticker,
   pageTitleCls,
@@ -21,6 +23,38 @@ import { SCAN_EVENT } from "../components/ScanNotifier";
 import { BOOKING_SELECT } from "./Ticket";
 
 const CODE_OK = /^KSK-[A-Z0-9]{6}$/; // kode dari localStorage disaring dulu sebelum masuk ke filter query
+
+// Satu pesanan: poster, film dan jadwal, lalu sobekan berisi nomor kursi.
+function OrderCard({ o, art, venue, scanned, big }) {
+  const cinema = classCinema(venue, o.showtime.cinemas);
+  const seats = sortSeats(o.seats);
+  return (
+    <Link to={`/tiket/${o.code}`} className={`flex h-full overflow-hidden nb-card nb-lift ${big ? "" : "shadow-none"}`}>
+      <span className={`shrink-0 border-r-2 border-edge ${big ? "w-28 sm:w-32" : "w-20"}`}>
+        {art ? <Poster movie={art} showMeta={false} framed={false} compact className={`h-full !rounded-none ${big ? "min-h-44" : "min-h-28"}`} /> : <span className="block h-full bg-raised" />}
+      </span>
+      <span className="flex min-w-0 flex-1 flex-col p-4">
+        <span className={`block font-display font-extrabold leading-tight tracking-tight ${big ? "text-xl" : "text-base"}`}>{o.showtime.movies.title}</span>
+        {(venue || o.showtime.cinemas) && <span className="mt-1 block text-sm font-bold text-accent-ink">{venue ? venue.name : cinemaLabel(o.showtime)}</span>}
+        <span className="mt-1 block text-sm capitalize text-ink-2">
+          {fmtDate(o.showtime.starts_at)}, {fmtTime(o.showtime.starts_at)}
+        </span>
+        <span className="block text-xs text-muted">{studioLabel(cinema, o.showtime.studio)}, {kelompokKelas(cinema, o.seats, o.showtime.studio).map((g) => g.name).join(", ")}</span>
+        {(scanned || o.promo || o.points > 0) && (
+          <span className="mt-2 flex flex-wrap gap-1.5">
+            {scanned && <Chip tone="green" title="Sudah dipindai di pintu masuk">Sudah dipindai</Chip>}
+            {o.promo && <Sticker>Promo {o.promo}</Sticker>}
+            {o.points > 0 && <Sticker>Poin −{o.points}</Sticker>}
+          </span>
+        )}
+        <span className="mt-auto flex items-end justify-between gap-3 border-t-2 border-dashed border-edge/40 pt-2.5">
+          <span><span className="block text-xs text-muted">Kursi</span><span className="font-display text-lg font-extrabold leading-tight">{seats.join(", ")}</span></span>
+          <span className="text-right text-xs text-muted">{o.boughtAt && <span className="block">Dibeli {fmtWhen(o.boughtAt)}</span>}<span className="tnum block">{o.code}</span></span>
+        </span>
+      </span>
+    </Link>
+  );
+}
 
 export default function History() {
   const { enabled, user, loading: authLoading } = useAuth();
@@ -107,6 +141,9 @@ export default function History() {
   const venueByCode = useVenues((orders || []).map((o) => o.code));
   const venueOf = (o) => venueByCode(o.code); // bioskop sungguhan pilihan saat memesan
 
+  const artOf = useMovieArt((orders || []).map((o) => o.showtime.movie_id));
+  const isNext = (o) => new Date(o.showtime.starts_at).getTime() > Date.now() - 3 * 3600 * 1000 && !scannedOf(o);
+
   let content;
   if (error) content = <ErrorBox message={error} onRetry={reload} />;
   else if (authLoading || orders == null)
@@ -121,70 +158,31 @@ export default function History() {
     );
   else
     content = (
-      <ul className="grid gap-4 lg:grid-cols-2">
-        {orders.map((o) => (
-          <li key={o.code}>
-            <Link
-              to={`/tiket/${o.code}`}
-              className="group flex h-full overflow-hidden nb-card nb-lift"
-            >
-              <span className="flex w-20 shrink-0 flex-col items-center justify-center border-r-2 border-dashed border-edge bg-tile-yellow p-2 text-center sm:w-24">
-                <span className="text-[11px] text-ink-2">Kursi</span>
-                <span className="font-display text-lg font-extrabold leading-tight">
-                  {sortSeats(o.seats).join(" ")}
-                </span>
-              </span>
-              <span className="block min-w-0 flex-1 p-4">
-                <span className="block text-lg font-bold leading-tight tracking-tight">
-                  {o.showtime.movies.title}
-                </span>
-                {(venueOf(o) || o.showtime.cinemas) && (
-                  <span className="mt-1 block text-sm font-semibold text-accent-ink">
-                    {venueOf(o) ? venueOf(o).name : cinemaLabel(o.showtime)}
-                  </span>
-                )}
-                <span className="mt-1 block text-xs capitalize text-muted">
-                  {fmtDate(o.showtime.starts_at)} ·{" "}
-                  {fmtTime(o.showtime.starts_at)} · {studioLabel(classCinema(venueOf(o), o.showtime.cinemas), o.showtime.studio)}
-                </span>
-                <span className="mt-2 block text-sm">
-                  Kursi {sortSeats(o.seats).join(", ")}
-                  {" "}
-                  <span className="text-muted">
-                    (
-                    {kelompokKelas(classCinema(venueOf(o), o.showtime.cinemas), o.seats, o.showtime.studio)
-                      .map((g) => g.name)
-                      .join(", ")}
-                    )
-                  </span>{" "}
-                  ·{" "}
-                  <span className="tnum text-muted">{o.code}</span>
-                </span>
-                {(o.boughtAt || o.promo || o.points > 0 || scannedOf(o)) && (
-                  <span className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-faint">
-                    {scannedOf(o) && (
-                      <Chip tone="green" title="Sudah dipindai di pintu masuk">
-                        Sudah dipindai
-                      </Chip>
-                    )}
-                    {o.boughtAt && <span>Dibeli {fmtWhen(o.boughtAt)}</span>}
-                    {o.promo && <Sticker>Promo {o.promo}</Sticker>}
-                    {o.points > 0 && <Sticker>Poin −{o.points}</Sticker>}
-                  </span>
-                )}
-              </span>
-            </Link>
-          </li>
-        ))}
-      </ul>
+      <div className="space-y-10">
+        {[
+          ["Akan ditonton", orders.filter(isNext).sort((a, b) => new Date(a.showtime.starts_at) - new Date(b.showtime.starts_at)), true],
+          ["Sudah lewat", orders.filter((o) => !isNext(o)), false],
+        ].map(([title, list, next]) =>
+          list.length === 0 ? null : (
+            <section key={title}>
+              <SectionTitle aside={<span className="tnum text-sm text-muted">{list.length} pesanan</span>}>{title}</SectionTitle>
+              <ul className={`grid gap-4 ${next ? "lg:grid-cols-2" : "md:grid-cols-2 lg:grid-cols-3"}`}>
+                {list.map((o) => (
+                  <li key={o.code}><OrderCard o={o} art={artOf(o.showtime.movie_id)} venue={venueOf(o)} scanned={scannedOf(o)} big={next} /></li>
+                ))}
+              </ul>
+            </section>
+          ),
+        )}
+      </div>
     );
 
   return (
     <section>
       <h1 className={pageTitleCls}>Riwayat pesanan</h1>
-      <p className="mb-6 mt-3 max-w-3xl text-sm text-muted">
+      <p className="mb-7 mt-2 max-w-2xl text-sm text-muted">
         {user ? (
-          "Menampilkan pesanan akunmu, yang terakhir dibeli di paling atas, ditambah tiket lama yang dibuat di browser ini sebelum login diwajibkan."
+          "Semua tiket akunmu. Buka tiketnya untuk menunjukkan QR di pintu masuk."
         ) : (
           <>
             Pemesanan memakai akun, jadi riwayat lengkapmu ada di akun.{" "}

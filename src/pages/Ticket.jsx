@@ -7,13 +7,14 @@ import { cinemaLabel, fmtDate, fmtTime, rupiah } from "../lib/config";
 import { sortSeats } from "../lib/seats";
 import { kelompokKelas, studioLabel } from "../lib/kursi";
 import { classCinema } from "../lib/venue";
-import { snackOrder, ticketRows, useFormats, useVenues } from "../lib/extra";
+import { loadSnacks, snackOrder, ticketRows, useFormats, useMovieArt, useVenues } from "../lib/extra";
+import SnackArt from "../components/SnackArt";
 import SeatQr from "../components/SeatQr";
 import CalendarButtons from "../components/CalendarButtons";
 import ShareButton from "../components/ShareButton";
 import { orderTotals } from "../lib/order";
 import { usePromoMap } from "../lib/usePromos";
-import { Empty, ErrorBox, Skeleton, btnGhost } from "../components/ui";
+import { Empty, ErrorBox, Poster, Skeleton, btnGhost } from "../components/ui";
 import RefundBox from "../components/RefundBox";
 import { SCAN_EVENT } from "../components/ScanNotifier";
 import { SITE } from "../lib/site";
@@ -81,6 +82,8 @@ export default function Ticket() {
   const venueOf = useVenues([code]);
   const formatOf = useFormats();
   const { data: snacks } = useAsync(() => snackOrder(code), [code]);
+  const { data: menu } = useAsync(loadSnacks, []); // hanya untuk foto menunya
+  const artOf = useMovieArt([rows?.[0]?.showtimes?.movie_id]);
 
   if (error) return <ErrorBox message={error} onRetry={reload} />;
   if (loading && !rows) return <Skeleton className="h-96" />;
@@ -99,6 +102,7 @@ export default function Ticket() {
   if (promoCode && !promoMap) return <Skeleton className="h-96" />; // tunggu data promo supaya total tidak sempat tampil tanpa potongan
 
   const showtime = rows[0].showtimes;
+  const art = artOf(showtime.movie_id);
   const venue = venueOf(code); // bioskop sungguhan yang dipilih saat memesan, kalau ada
   const kelasCinema = classCinema(venue, showtime.cinemas);
   const seats = sortSeats(rows.map((r) => r.seat_code));
@@ -140,7 +144,7 @@ export default function Ticket() {
       {justPaid && (
         <p
           role="status"
-          className="mx-auto mb-6 max-w-3xl rounded-xl border-2 border-ok/40 bg-ok-bg p-3 text-sm font-medium text-ok print:hidden"
+          className="mb-5 rounded-xl border-2 border-ok/40 bg-ok-bg p-3 text-sm font-medium text-ok print:hidden"
         >
           Pembayaran berhasil. Ini e-tiket kamu.
           {earned > 0 && (
@@ -152,22 +156,27 @@ export default function Ticket() {
         </p>
       )}
       {fromCheckout?.swapped && (
-        <p role="status" className="mx-auto mb-6 max-w-3xl rounded-xl border-2 border-ok/40 bg-ok-bg p-3 text-sm font-medium text-ok print:hidden">
+        <p role="status" className="mb-5 rounded-xl border-2 border-ok/40 bg-ok-bg p-3 text-sm font-medium text-ok print:hidden">
           Jadwal berhasil diganti. Kode dan QR tiketmu tetap sama. QR per orang yang sudah dikirim tidak berlaku lagi, jadi buat ulang.
         </p>
       )}
       {scanned && (
         <p
           role="status"
-          className="mx-auto mb-6 max-w-3xl rounded-xl border-2 border-edge bg-tile-lilac p-3 text-sm font-bold text-ink print:hidden"
+          className="mb-5 rounded-xl border-2 border-edge bg-tile-lilac p-3 text-sm font-bold text-ink print:hidden"
         >
           Tiket ini sudah dipindai di pintu masuk pada {fmtScan(scanned)}. Kode
           yang sama tidak bisa dipakai masuk lagi.
         </p>
       )}
 
-      <div className="print-ticket mx-auto max-w-3xl overflow-hidden nb-card md:flex">
-        <div className="p-6 md:flex-1 md:p-8">
+      <div className="print-ticket overflow-hidden nb-card md:flex">
+        {art && (
+          <div className="hidden w-52 shrink-0 border-r-2 border-edge lg:block print:hidden">
+            <Poster movie={art} showMeta={false} framed={false} compact className="h-full !rounded-none" />
+          </div>
+        )}
+        <div className="min-w-0 p-5 sm:p-6 md:flex-1 md:p-7">
           <p className="text-sm font-semibold text-accent-ink">
             E-Tiket KursiKu
           </p>
@@ -194,7 +203,7 @@ export default function Ticket() {
             {formatOf(showtime) && ` · ${formatOf(showtime)}`}
           </p>
 
-          <dl className="mt-6 grid grid-cols-2 gap-x-4 gap-y-5 border-t-2 border-dashed border-edge/40 pt-5 text-sm">
+          <dl className="mt-5 grid grid-cols-2 gap-x-4 gap-y-5 border-t-2 border-dashed border-edge/40 pt-5 text-sm">
             <div>
               <dt className="text-xs text-muted">Kursi</dt>
               <dd className="text-2xl font-extrabold leading-tight text-accent-ink">
@@ -248,17 +257,17 @@ export default function Ticket() {
           </dl>
         </div>
 
-        <div className="flex flex-col items-center justify-center border-t-2 border-dashed border-edge bg-tile-yellow p-6 md:w-56 md:shrink-0 md:border-l-2 md:border-t-0">
+        <div className="flex flex-col items-center justify-center border-t-2 border-dashed border-edge bg-tile-yellow p-6 md:w-64 md:shrink-0 md:border-l-2 md:border-t-0">
           <div className="rounded-xl border-2 border-edge bg-white p-3 shadow-nb">
-            <QRCodeSVG value={code} size={136} />
+            <QRCodeSVG value={code} size={164} />
           </div>
           <p className="mt-3 text-center text-xs text-ink-2">
-            QR berisi kode booking
+            Tunjukkan QR ini di pintu masuk
           </p>
         </div>
       </div>
 
-      <div className="mx-auto mt-8 flex max-w-3xl flex-wrap gap-3 print:hidden">
+      <div className="mt-5 flex flex-wrap gap-3 print:hidden">
         <button
           type="button"
           onClick={savePdf}
@@ -282,24 +291,28 @@ export default function Ticket() {
         </Link>
       </div>
       {pdfState === "error" && (
-        <p role="alert" className="mx-auto mt-3 max-w-3xl text-sm font-semibold text-danger print:hidden">
+        <p role="alert" className="mt-3 text-sm font-semibold text-danger print:hidden">
           PDF gagal dibuat. Coba lagi, atau periksa koneksi internet kamu.
         </p>
       )}
       {fromCheckout?.snackFailed && (
-        <p role="alert" className="mx-auto mt-6 max-w-3xl rounded-xl border-2 border-warn-line bg-warn-bg p-3 text-sm print:hidden">
+        <p role="alert" className="mt-5 rounded-xl border-2 border-warn-line bg-warn-bg p-3 text-sm print:hidden">
           Tiketmu sudah jadi, tapi pesanan makanannya tidak tersimpan dan tidak ditagih. Pesan langsung di konter bioskop.
         </p>
       )}
+      <div className="mt-6 grid gap-4 md:grid-cols-2">
       {snacks && (
-        <section aria-labelledby="makanan-tiket" className="nb-flat mx-auto mt-6 max-w-3xl p-4">
-          <h2 id="makanan-tiket" className="font-display text-lg font-extrabold">Makanan dan minuman</h2>
-          <ul className="mt-1 text-sm">
+        <section aria-labelledby="makanan-tiket" className="nb-flat h-full p-4 sm:p-5">
+          <h2 id="makanan-tiket" className="font-display text-lg font-extrabold tracking-tight">Makanan dan minuman</h2>
+          <ul className="mt-3 space-y-2 text-sm">
             {snacks.items.map((i) => (
-              <li key={i.name}>{i.qty}× {i.name}</li>
+              <li key={i.name} className="flex items-center gap-3">
+                <SnackArt name={i.name} src={menu?.find((m) => m.name === i.name)?.image_url} className="size-12 shrink-0 rounded-lg border-2 border-edge" />
+                <span className="font-bold">{i.qty}× {i.name}</span>
+              </li>
             ))}
           </ul>
-          <p className="mt-1 text-sm font-bold text-ink-2">{snacks.picked_up_at ? "Sudah diambil." : "Tunjukkan QR tiket ini di konter untuk mengambilnya."}</p>
+          <p className="mt-3 text-sm text-ink-2">{snacks.picked_up_at ? "Sudah diambil." : "Tunjukkan QR tiket ini di konter untuk mengambilnya."}</p>
         </section>
       )}
       {seats.length > 1 && !scanned && <SeatQr code={code} title={showtime.movies.title} />}
@@ -313,14 +326,15 @@ export default function Ticket() {
         />
       )}
       {rows[0].mine && !scanned && new Date(showtime.starts_at) - Date.now() > 2 * 3600 * 1000 && (
-        <section aria-labelledby="ganti-tiket" className="nb-flat mx-auto mt-6 max-w-3xl p-4 print:hidden">
-          <h2 id="ganti-tiket" className="font-display text-lg font-extrabold">Ganti jadwal</h2>
+        <section aria-labelledby="ganti-tiket" className="nb-flat flex h-full flex-col items-start p-4 sm:p-5 print:hidden">
+          <h2 id="ganti-tiket" className="font-display text-lg font-extrabold tracking-tight">Ganti jadwal</h2>
           <p className="mt-1 text-sm text-ink-2">Pindah ke jam atau hari lain tanpa membatalkan. Bisa sekali, paling lambat 2 jam sebelum tayang.</p>
-          <Link to={`/ganti-jadwal/${code}`} className={`${btnGhost} mt-3`}>Pilih jadwal lain</Link>
+          <Link to={`/ganti-jadwal/${code}`} className={`${btnGhost} mt-4`}>Pilih jadwal lain</Link>
         </section>
       )}
       <RefundBox code={code} />
-      <p className="mx-auto mt-6 max-w-3xl text-sm print:hidden">
+      </div>
+      <p className="mt-6 text-sm print:hidden">
         Ada kendala dengan tiket ini?{" "}
         <Link to={`/bantuan?kode=${code}`} className="font-bold text-accent-ink underline">
           Hubungi kami

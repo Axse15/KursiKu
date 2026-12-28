@@ -6,7 +6,7 @@ import { SITE } from '../lib/site'
 
 // Bioskop SUNGGUHAN di sekitar pengguna (CGV, XXI, dll.) dari OpenStreetMap lewat Overpass.
 // Hanya info lokasi + rute. Jadwal dan tiketnya tidak tersedia di KursiKu (tidak ada API publik resmi untuk itu).
-const SHOW = 4
+const SHOW = 6
 const RADII = [10, 20] // coba 10 km dulu; kalau kosong, perluas ke 20 km
 
 function useRealCinemas(lat, lon) {
@@ -86,16 +86,16 @@ function RealList({ lat, lon, onPickReal, pickedId, canShow }) {
   const items = all.slice(0, SHOW)
   return (
     <div>
-      <p className="font-bold">{onPickReal ? 'Pilih bioskop untuk melihat jadwal dan memesan' : 'Bioskop terdekat'}</p>
+      <p className="text-base font-bold">{onPickReal ? 'Pilih bioskop untuk melihat jadwal dan memesan' : 'Bioskop terdekat'}</p>
       <p className="text-xs text-muted">📍 Terdekat dari lokasimu, dalam {state.radius} km</p>
-      <ul className="mt-3 space-y-2">
+      <ul className="mt-3 grid gap-2.5 md:grid-cols-2">
         {items.map((b) => {
           const picked = pickedId === b.id
           return (
             <li
               key={b.id}
               className={`flex items-stretch gap-3 rounded-xl border-2 p-3 transition-colors ${
-                picked ? 'border-edge bg-tile-yellow' : 'border-line bg-panel hover:border-edge'
+                picked ? 'border-edge bg-tile-yellow' : 'border-line-strong bg-panel hover:border-edge hover:bg-raised'
               }`}
             >
               <button
@@ -138,18 +138,16 @@ function RealList({ lat, lon, onPickReal, pickedId, canShow }) {
           )
         })}
       </ul>
-      {all.length > SHOW && (
-        <Link to="/bioskop" className="mt-2 inline-flex min-h-11 items-center text-sm text-accent-ink underline">
-          Lihat semua {all.length} bioskop
-        </Link>
-      )}
+      <Link to="/bioskop" className="mt-2 inline-flex min-h-11 items-center text-sm font-bold text-accent-ink underline">
+        {all.length > SHOW ? `Lihat semua ${all.length} bioskop` : 'Cari di kota lain'}
+      </Link>
     </div>
   )
 }
 
 // geo = hasil useUserLocation; nearest = { cinema, km } cabang KursiKu terdekat (untuk pesan tiket)
 export default function NearbyCinemas({ geo, nearest, onPick, onPickReal, pickedId, canShow }) {
-  const box = 'mb-4 rounded-2xl border-2 border-line bg-raised/60 p-3 text-sm sm:p-4' // panel datar: kartu di dalam kartu terlalu ramai
+  const box = 'text-sm'
   const note = 'rounded-xl bg-raised px-3 py-2.5 text-sm leading-relaxed' // keadaan sebelum lokasi diketahui: cukup satu catatan kecil
   const link = 'inline py-1 font-bold text-accent-ink underline'
 

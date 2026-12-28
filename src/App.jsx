@@ -117,17 +117,6 @@ function Icon({ name }) {
   }
 }
 
-// halaman lebar (daftar film dan detail film) vs sempit (kursi, bayar, tiket, profil)
-const WIDE = [
-  "/",
-  "/bioskop",
-  "/sedang-tayang",
-  "/segera-hadir",
-  "/cari",
-  "/terlaris",
-  "/promo",
-  "/favorit",
-];
 // halaman alur pesan: menu bawah disembunyikan supaya tidak bertabrakan dengan tombol lanjut di bagian bawah
 const FLOW = ["/pilih-kursi", "/checkout", "/tiket"];
 
@@ -145,8 +134,8 @@ function Layout({ children }) {
   // Panel admin punya kerangka sendiri (menu samping), jadi menu dan footer situs pembeli tidak ikut tampil.
   if (pathname.startsWith("/admin"))
     return <div className="min-h-screen">{children}</div>;
-  const wide = WIDE.includes(pathname) || pathname.startsWith("/film/");
-  const width = wide ? "max-w-6xl" : "max-w-5xl";
+  // satu lebar untuk semua halaman, supaya header dan isi tidak bergeser saat pindah halaman
+  const width = "max-w-6xl";
   const inFlow = FLOW.some((p) => pathname.startsWith(p));
   const desktopItems = NAV.filter((n) => !n.mobileOnly);
   const mobileItems = NAV.filter((n) => !n.desktopOnly);

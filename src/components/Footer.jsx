@@ -40,7 +40,7 @@ export default function Footer() {
     <footer
       className="border-t-2 border-edge bg-page px-4 pb-28 pt-6 text-sm text-ink-2 print:hidden lg:pb-6"
     >
-      <div className="mx-auto max-w-6xl">
+      <div className="mx-auto max-w-[70rem]">
         <div className="flex flex-col items-center gap-4 sm:flex-row sm:justify-between">
           <Link to="/" className="flex items-center gap-2.5 font-display text-lg font-extrabold tracking-tight text-ink">
             <span aria-hidden="true" className="grid size-8 place-items-center rounded-xl border-2 border-edge bg-accent text-on-accent shadow-nb">

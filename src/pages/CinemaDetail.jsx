@@ -132,11 +132,13 @@ export default function CinemaDetail({ real = false }) {
 
   return (
     <article className="space-y-8">
-      <section aria-labelledby="bioskop-nama" className="nb-card overflow-hidden">
+      <section aria-labelledby="bioskop-nama" className="nb-card overflow-hidden lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
+        <div className="border-b-2 border-edge lg:order-2 lg:border-b-0 lg:border-l-2">
         <Suspense fallback={<Skeleton className="h-48" />}>
-          <CinemaMap markers={markers} label={`Peta lokasi ${cinema.name}`} className="!h-48 !rounded-none sm:!h-64" />
+          <CinemaMap markers={markers} label={`Peta lokasi ${cinema.name}`} className="!h-48 !rounded-none sm:!h-56 lg:!h-full lg:min-h-72" />
         </Suspense>
-        <div className="space-y-3 p-4 sm:p-6">
+        </div>
+        <div className="space-y-3 p-4 sm:p-6 lg:self-center">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="min-w-0">
               <h1 id="bioskop-nama" className="text-2xl font-extrabold leading-tight tracking-tight sm:text-4xl">
@@ -233,11 +235,11 @@ export default function CinemaDetail({ real = false }) {
               <strong>{films.length} film</strong> tayang pada tanggal ini di {cinema.name}.
             </p>
 
-            <ul className="space-y-4">
+            <ul className="grid gap-4 lg:grid-cols-2">
               {films.map(({ movie, times }) => (
-                <li key={movie.id} className="nb-card flex gap-4 p-4 sm:gap-5 sm:p-5">
+                <li key={movie.id} className="nb-card flex gap-4 p-4">
                   <Link to={`/film/${movie.id}`} className="shrink-0" aria-label={`Detail film ${movie.title}`}>
-                    <Poster movie={movie} showMeta={false} className="aspect-[2/3] w-20 rounded-xl sm:w-28" />
+                    <Poster movie={movie} showMeta={false} className="aspect-[2/3] w-20 rounded-xl sm:w-24" />
                   </Link>
                   <div className="min-w-0 flex-1">
                     <h3 className="text-lg font-extrabold leading-tight tracking-tight sm:text-xl">

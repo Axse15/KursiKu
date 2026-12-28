@@ -23,6 +23,8 @@ import {
   btnGhost,
   btnPrimary,
   btnSmall,
+  actionsCls,
+  filtersCls,
   cardFlat,
   inputCls,
   td,
@@ -260,6 +262,7 @@ export default function Showtimes() {
     <Page
       id="jadwal-admin"
       title="Jadwal tayang"
+      sub="Jam, studio, dan harga. Pembeli melihat jadwal ini di bioskop terdekat dari tiap wilayah."
       actions={
         <button
           type="button"
@@ -275,7 +278,7 @@ export default function Showtimes() {
       <Flash flash={flash} onClose={() => setFlash(null)} />
 
       <Toolbar>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className={filtersCls}>
           <FilterSelect
             id="j-film"
             label="Film"
@@ -291,7 +294,7 @@ export default function Showtimes() {
           </FilterSelect>
           <FilterSelect
             id="j-bioskop"
-            label="Bioskop"
+            label="Cabang"
             value={cinema}
             onChange={(v) => {
               setOffset(0);
@@ -343,7 +346,7 @@ export default function Showtimes() {
                 <tr>
                   <th className={th}>Waktu</th>
                   <th className={th}>Film</th>
-                  <th className={th}>Bioskop</th>
+                  <th className={th}>Cabang</th>
                   <th className={th}>Harga</th>
                   <th className={th}>Terjual</th>
                   <th className={th}>
@@ -357,7 +360,7 @@ export default function Showtimes() {
                     <td className={`${td} whitespace-nowrap`}>
                       {fmtDateTime(s.starts_at)}
                     </td>
-                    <td className={td}>{s.movie_title}</td>
+                    <td className={`${td} font-bold`}>{s.movie_title}</td>
                     <td className={td}>
                       {s.cinema_name}
                       <div className="text-xs text-muted">{s.studio}</div>
@@ -368,25 +371,16 @@ export default function Showtimes() {
                       {rupiah(s.price_premium)}
                     </td>
                     <td className={td}>
-                      {s.sold > 0 ? (
-                        <Badge tone={s.sold >= SEATS ? "bad" : "warn"}>
-                          {s.sold}/{SEATS}
-                        </Badge>
-                      ) : (
-                        <span className="text-muted">0/{SEATS}</span>
-                      )}
+                      <span className="flex items-center gap-2.5">
+                        <span aria-hidden="true" className="h-2 w-20 shrink-0 rounded-r bg-raised"><span className="block h-full rounded-r bg-c1" style={{ width: `${Math.min(100, (s.sold / SEATS) * 100)}%` }} /></span>
+                        <span className={`tnum text-xs ${s.sold ? "font-bold" : "text-muted"}`}>{s.sold >= SEATS ? "Penuh" : `${s.sold}/${SEATS}`}</span>
+                      </span>
                     </td>
                     <td className={td}>
-                      <div className="flex gap-1.5">
+                      {s.sold > 0 ? <p className="text-xs text-muted sm:text-right">Terkunci, sudah ada pembeli</p> : <div className={actionsCls}>
                         <button
                           type="button"
                           className={btnSmall}
-                          disabled={s.sold > 0}
-                          title={
-                            s.sold > 0
-                              ? "Sudah dipesan, tidak bisa diubah"
-                              : undefined
-                          }
                           onClick={() => setForm(s)}
                           aria-label={`Ubah jadwal ${s.movie_title} ${fmtDateTime(s.starts_at)}`}
                         >
@@ -395,18 +389,12 @@ export default function Showtimes() {
                         <button
                           type="button"
                           className={btnSmall}
-                          disabled={s.sold > 0}
-                          title={
-                            s.sold > 0
-                              ? "Sudah dipesan, tidak bisa dihapus"
-                              : undefined
-                          }
                           onClick={() => setDel(s)}
                           aria-label={`Hapus jadwal ${s.movie_title} ${fmtDateTime(s.starts_at)}`}
                         >
                           Hapus
                         </button>
-                      </div>
+                      </div>}
                     </td>
                   </tr>
                 ))}

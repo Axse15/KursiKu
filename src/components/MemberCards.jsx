@@ -43,7 +43,7 @@ export default function MemberCards({ onPoints }) {
   if (!level) return null
   const r = ref.data
   return (
-    <div className="grid gap-5 md:grid-cols-2">
+    <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-1">
       <section aria-labelledby="level-judul" className="nb-card bg-tile-yellow p-5">
         <h2 id="level-judul" className="font-display text-xl font-extrabold tracking-tight">Member {level.name}</h2>
         <p className="mt-1 text-sm">

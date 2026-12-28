@@ -159,11 +159,11 @@ export default function Movie() {
         <div aria-hidden="true" className="absolute inset-0" style={{ background: `linear-gradient(120deg, ${movie.poster_from}, ${movie.poster_to})` }} />
         <Backdrop src={movie.backdrop_url} />
         <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-r from-black/90 via-black/75 to-black/40" />
-        <div className="relative flex gap-4 sm:gap-8">
+        <div className="relative grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 sm:grid-rows-[1fr_auto] sm:gap-x-8">
           <Poster
             movie={movie}
             showMeta={false}
-            className="aspect-[2/3] w-28 shrink-0 self-start rounded-xl !border-white shadow-2xl sm:w-48"
+            className="aspect-[2/3] w-28 shrink-0 self-start rounded-xl !border-white shadow-2xl sm:row-span-2 sm:w-48"
           />
           <div className="min-w-0">
             <h1 className="text-3xl font-extrabold leading-[1.05] tracking-tight text-white sm:text-5xl">{movie.title}</h1>
@@ -184,9 +184,8 @@ export default function Movie() {
             </p>
             <p className="mt-4 hidden max-w-2xl leading-relaxed text-white/90 sm:line-clamp-4 sm:block">{movie.synopsis}</p>
           </div>
-        </div>
-        <p className="relative mt-4 text-sm leading-relaxed text-white/90 sm:hidden">{movie.synopsis}</p>
-        <div className="relative mt-5 flex flex-wrap gap-2.5">
+          <p className="col-span-2 mt-4 text-sm leading-relaxed text-white/90 sm:hidden">{movie.synopsis}</p>
+        <div className="col-span-2 mt-5 flex flex-wrap gap-2.5 sm:col-span-1 sm:col-start-2">
           {isValidYoutubeKey(movie.trailer_key) && (
             <button type="button" onClick={() => setTrailerOpen(true)} className="nb-lift inline-flex min-h-11 items-center gap-2 rounded-xl border-2 border-white bg-white px-5 text-sm font-bold text-black">
               ▶ Tonton trailer
@@ -200,6 +199,7 @@ export default function Movie() {
             className={HERO_BTN}
           />
         </div>
+        </div>
       </div>
 
       {trailerOpen && (
@@ -208,8 +208,8 @@ export default function Movie() {
 
       {/* Jadwal di kolom utama (kiri), keterangan film di kolom samping (kanan, ikut menempel saat menggulir).
           Di HP urutannya: jadwal dulu, baru keterangan, karena tujuan utama halaman ini adalah memesan. */}
-      <div className="grid gap-8 lg:grid-cols-12 lg:items-start">
-        <div className="min-w-0 space-y-8 lg:col-span-8">
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start lg:gap-7">
+        <div className="min-w-0 space-y-9">
           {soon ? (
             <section className="nb-card bg-tile-lilac p-5" aria-labelledby="segera-info">
               <h2 id="segera-info" className="text-2xl font-extrabold tracking-tight">Segera hadir</h2>
@@ -224,10 +224,12 @@ export default function Movie() {
 
               {/* satu panel pengaturan: bioskop, lokasi terdekat, lalu tanggal */}
               <div className="nb-card space-y-4 p-4 sm:p-5">
-                <div>
-                  <p className="mb-2 text-xs font-bold text-muted">Bioskop</p>
-                  <CinemaPicker />
-                </div>
+                {SITE.showBranches && (
+                  <div>
+                    <p className="mb-2 text-xs font-bold text-muted">Bioskop</p>
+                    <CinemaPicker />
+                  </div>
+                )}
                 {!selected && showtimes.length > 0 && (
                   <NearbyCinemas
                     geo={geo}
@@ -288,15 +290,7 @@ export default function Movie() {
                   <Empty title="Belum ada jadwal">
                     Jadwal dibuat otomatis setiap hari. Coba muat ulang halaman beberapa saat lagi.
                   </Empty>
-                ) : needPick ? (
-                  <Empty title="Pilih bioskop dulu">
-                    Pilih bioskop dari daftar terdekat di atas, atau{' '}
-                    <Link to="/bioskop" className="font-semibold text-accent-ink underline">
-                      cari bioskop di kotamu
-                    </Link>
-                    , lalu jadwal film ini akan tampil.
-                  </Empty>
-                ) : list.length === 0 ? (
+                ) : needPick ? null : list.length === 0 ? (
                   <Empty title={`Film ini belum tayang di ${realInfo ? realPick.name : selected.name}`}>
                     <button
                       type="button"
@@ -359,7 +353,7 @@ export default function Movie() {
           {!soon && <Reviews movieId={movie.id} />}
         </div>
 
-        <aside aria-label="Keterangan film" className="min-w-0 space-y-5 lg:sticky lg:top-24 lg:col-span-4">
+        <aside aria-label="Keterangan film" className="min-w-0 space-y-5 lg:sticky lg:top-24">
           <FilmFacts movie={movie} age={age} />
         </aside>
       </div>
@@ -371,9 +365,9 @@ export default function Movie() {
 function Fact({ label, children }) {
   if (!children) return null
   return (
-    <div className="grid gap-0.5 border-b-2 border-line py-2.5 last:border-b-0 sm:grid-cols-[7rem_1fr] sm:gap-4 lg:grid-cols-1 lg:gap-0.5">
+    <div className="grid border-b-2 border-line py-2.5 last:border-b-0 grid-cols-[6rem_1fr] gap-x-4">
       <dt className="text-sm font-bold text-muted">{label}</dt>
-      <dd className="text-sm font-semibold sm:text-base">{children}</dd>
+      <dd className="min-w-0 text-sm font-semibold">{children}</dd>
     </div>
   )
 }
@@ -391,8 +385,17 @@ function FilmFacts({ movie, age }) {
         <h2 id="info-film" className="text-xl font-extrabold tracking-tight sm:text-2xl">
           Info film
         </h2>
+        {age && (
+          <p className="mt-4 flex items-center gap-3 rounded-xl border-2 border-edge bg-tile-yellow p-3">
+            <span aria-hidden="true" className="grid h-11 min-w-11 shrink-0 place-items-center rounded-lg border-2 border-edge bg-panel px-1.5 font-display text-lg font-extrabold">{age.label}</span>
+            <span className="text-sm">
+              <span className="block font-extrabold leading-tight">{age.long}</span>
+              <span className="block text-xs text-ink-2">Di bawah usia ini sebaiknya tidak menonton.</span>
+            </span>
+          </p>
+        )}
         <dl className="mt-2">
-          <Fact label="Jenis Film">
+          <Fact label="Genre">
             <span className="flex flex-wrap gap-1.5">
               {String(genres)
                 .split(',')
@@ -418,27 +421,6 @@ function FilmFacts({ movie, age }) {
         )}
       </section>
 
-      <section aria-labelledby="usia-film" className="nb-card bg-tile-yellow p-5">
-        <h2 id="usia-film" className="text-xl font-extrabold tracking-tight sm:text-2xl">Batas usia</h2>
-        {age ? (
-          <>
-            <p className="mt-3 flex items-center gap-4">
-              <span
-                aria-hidden="true"
-                className="grid size-16 shrink-0 place-items-center rounded-2xl border-2 border-edge bg-panel font-display text-3xl font-extrabold shadow-nb"
-              >
-                {age.label}
-              </span>
-              <span>
-                <span className="block text-lg font-extrabold leading-tight">{age.long}</span>
-                <span className="block text-sm text-ink-2">Penonton di bawah batas ini sebaiknya tidak menonton.</span>
-              </span>
-            </p>
-          </>
-        ) : (
-          <p className="mt-3 text-sm text-ink-2">Klasifikasi usia film ini belum tersedia.</p>
-        )}
-      </section>
     </>
   )
 }
@@ -450,11 +432,16 @@ function Cast({ movie }) {
   return (
     <section aria-labelledby="cast-film">
       <SectionTitle id="cast-film">Pemeran</SectionTitle>
-      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+      <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {cast.map((c) => (
-          <li key={c.name} className="nb-flat bg-tile-lilac p-3">
-            <p className="text-sm font-bold leading-snug">{c.name}</p>
-            {c.character && <p className="mt-0.5 text-xs text-ink-2">sebagai {c.character}</p>}
+          <li key={c.name} className="nb-flat flex items-center gap-3 p-2.5">
+            <span aria-hidden="true" className="grid size-11 shrink-0 place-items-center rounded-lg border-2 border-edge bg-tile-lilac font-display text-sm font-extrabold">
+              {c.name.split(/\s+/).slice(0, 2).map((w) => w[0]).join('')}
+            </span>
+            <span className="min-w-0">
+              <span className="block text-sm font-bold leading-snug">{c.name}</span>
+              {c.character && <span className="block text-xs text-ink-2">{c.character}</span>}
+            </span>
           </li>
         ))}
       </ul>

@@ -9,14 +9,26 @@ export const isMissing = (err) => /could not find|schema cache|does not exist/i.
 
 // ---------- kursi ----------
 const EMPTY_STATE = { held: [], closed: [], wheelchair: [] }
-export async function seatState(showtimeId) {
-  const { data, error } = await supabase.rpc('seat_state', { p_showtime: String(showtimeId) })
-  return error || !data ? EMPTY_STATE : { ...EMPTY_STATE, ...data }
+// venueKey + studio: tanda kursi milik bioskop sungguhan yang dipilih pembeli (supabase-v34) ikut digabung.
+export async function seatState(showtimeId, venueKey = null, studio = null) {
+  const [{ data, error }, marks] = await Promise.all([
+    supabase.rpc('seat_state', { p_showtime: String(showtimeId) }),
+    venueKey ? venueMarks(venueKey) : [],
+  ])
+  const base = error || !data ? EMPTY_STATE : { ...EMPTY_STATE, ...data }
+  const of = (kind) => marks.filter((m) => m.kind === kind && m.studio === studio).map((m) => m.seat)
+  return { ...base, closed: [...new Set([...base.closed, ...of('closed')])], wheelchair: [...new Set([...base.wheelchair, ...of('wheelchair')])] }
+}
+export async function venueMarks(venueKey) {
+  const { data, error } = await supabase.rpc('venue_seat_marks', { p_venue: venueKey })
+  return error ? [] : data || []
 }
 
 // { until } berhasil (ms, null kalau fitur belum ada di database) atau { error }
-export async function holdSeats(showtimeId, seats) {
-  const { data, error } = await supabase.rpc('hold_seats', { p_showtime: String(showtimeId), p_seats: seats })
+export async function holdSeats(showtimeId, seats, venueKey = null) {
+  const args = { p_showtime: String(showtimeId), p_seats: seats }
+  let { data, error } = await supabase.rpc('hold_seats', venueKey ? { ...args, p_venue: venueKey } : args)
+  if (venueKey && isMissing(error)) ({ data, error } = await supabase.rpc('hold_seats', args)) // v34 belum dijalankan
   if (error) return isMissing(error) ? { until: null } : { error: String(error.message || error) }
   return { until: Date.parse(data) }
 }
@@ -158,7 +170,8 @@ export function useFormats() {
 
 // ---------- supabase-v26: makanan & minuman ----------
 export async function loadSnacks() {
-  const { data, error } = await supabase.from('snacks').select('id, name, price').order('id')
+  // select * supaya tetap jalan sebelum dan sesudah kolom image_url ada (supabase-v34)
+  const { data, error } = await supabase.from('snacks').select('*').order('id')
   return error ? [] : data
 }
 export async function snackOrder(code) {
@@ -238,4 +251,23 @@ export function calendarOf({ code, title, place, startsAt, minutes, seats }) {
   const google = `https://calendar.google.com/calendar/render?${new URLSearchParams({ action: 'TEMPLATE', text: name, dates: `${stamp(start)}/${stamp(end)}`, location: place, details: `Kursi ${seats.join(', ')}. Buka tiketnya di KursiKu.` })}`
   const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//KursiKu//ID', 'BEGIN:VEVENT', `UID:${code}@kursiku`, `DTSTAMP:${stamp(Date.now())}`, `DTSTART:${stamp(start)}`, `DTEND:${stamp(end)}`, `SUMMARY:${icsText(name)}`, `LOCATION:${icsText(place)}`, `DESCRIPTION:${icsText(detail)}`, 'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:Nonton 2 jam lagi', 'TRIGGER:-PT2H', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n')
   return { google, ics }
+}
+
+// Poster dan warna film untuk kartu tiket: ticket_rows hanya memuat judulnya. artOf(id) -> baris film atau null.
+export function useMovieArt(ids) {
+  const [map, setMap] = useState({})
+  const key = [...new Set(ids.filter(Boolean).map(String))].sort().join(',')
+  useEffect(() => {
+    if (!key) return undefined
+    let dead = false
+    supabase
+      .from('movies')
+      .select('id, title, genre, poster_url, poster_from, poster_to')
+      .in('id', key.split(','))
+      .then(({ data }) => !dead && setMap(Object.fromEntries((data || []).map((m) => [String(m.id), m]))), () => {})
+    return () => {
+      dead = true
+    }
+  }, [key])
+  return (id) => map[String(id)] || null
 }

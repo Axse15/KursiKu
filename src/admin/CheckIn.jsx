@@ -134,9 +134,9 @@ export default function CheckIn({ staff = false }) {
     <Page
       id="validasi"
       title="Validasi tiket"
-      sub="Pindai atau ketik kode tiket di pintu masuk, lalu tekan Enter. Pemindai barcode/QR yang bekerja seperti keyboard bisa langsung dipakai, atau pakai kamera HP."
+      sub="Pindai QR dengan kamera atau alat pemindai, atau ketik kodenya lalu tekan Enter."
     >
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_21rem]">
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
         <div className="min-w-0">
           <form
             onSubmit={submit}
@@ -157,7 +157,7 @@ export default function CheckIn({ staff = false }) {
               autoCapitalize="characters"
               spellCheck={false}
               placeholder="KSK-"
-              className={`${inputCls} font-mono text-xl uppercase tracking-wider`}
+              className={`${inputCls} !min-h-16 font-mono !text-2xl font-bold uppercase tracking-wider`}
             />
             <div className="mt-3 flex flex-wrap gap-2">
               <button
@@ -313,21 +313,7 @@ export default function CheckIn({ staff = false }) {
         </div>
 
         <div className="min-w-0 space-y-4">
-          <Card title="Aturan validasi">
-            <ul className="space-y-2 text-sm text-ink-2">
-              <li>
-                Tiket valid kalau pertunjukan mulai dalam 24 jam ke depan sampai
-                4 jam setelah mulai.
-              </li>
-              <li>Satu kode hanya bisa dipindai satu kali.</li>
-              <li>Kode berawalan KKT adalah tiket untuk satu kursi saja.</li>
-              <li>
-                Salah pindai? Pakai &ldquo;Batalkan&rdquo; di hasil pemindaian
-                {staff ? "." : " atau di detail pesanan."}
-              </li>
-            </ul>
-          </Card>
-          <Card title="Riwayat pemindaian sesi ini">
+          <Card title="Baru dipindai">
             {log.length === 0 ? (
               <p className="text-sm text-muted">
                 Belum ada tiket yang diperiksa.
@@ -372,6 +358,20 @@ export default function CheckIn({ staff = false }) {
                 ))}
               </ul>
             )}
+          </Card>
+          <Card title="Aturan validasi">
+            <ul className="space-y-2 text-sm text-ink-2">
+              <li>
+                Tiket valid kalau pertunjukan mulai dalam 24 jam ke depan sampai
+                4 jam setelah mulai.
+              </li>
+              <li>Satu kode hanya bisa dipindai satu kali.</li>
+              <li>Kode berawalan KKT adalah tiket untuk satu kursi saja.</li>
+              <li>
+                Salah pindai? Pakai &ldquo;Batalkan&rdquo; di hasil pemindaian
+                {staff ? "." : " atau di detail pesanan."}
+              </li>
+            </ul>
           </Card>
         </div>
       </div>

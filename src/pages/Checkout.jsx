@@ -19,6 +19,8 @@ import { Empty, ErrorBox, Skeleton, btnGhost, btnPrimary, fieldCls, pageTitleCls
 import { SITE } from '../lib/site'
 import { holdSeats, loadSnacks, releaseSeats, saveMeta, useLevel } from '../lib/extra'
 import SnackPicker from '../components/SnackPicker'
+import SnackArt from '../components/SnackArt'
+import OrderHead, { FlowSteps, MOVIE_ART } from '../components/OrderHead'
 import { fmtCountdown } from '../lib/payment'
 
 // Kotak tukar poin di checkout. pts = null saat memuat atau kalau fungsi my_points belum ada (supabase-v10.sql belum dijalankan).
@@ -31,8 +33,8 @@ function PointsBox({ pts, balance, maxPts, pointsUsed, wanted, onChange }) {
   else note = `Saldo ${balance} poin. Maksimal ${maxPts} poin (${rupiah(pointsToRupiah(maxPts))}) untuk pesanan ini.`
 
   return (
-    <div className="rounded-xl border-2 border-edge bg-panel p-3">
-      <label className={`flex min-h-11 items-center gap-3 text-sm font-semibold ${maxPts > 0 ? '' : 'opacity-60'}`}>
+    <div>
+      <label className={`flex min-h-11 items-center gap-3 rounded-xl border-2 border-edge bg-panel px-3 text-sm font-bold has-[:checked]:bg-tile-lilac ${maxPts > 0 ? '' : 'opacity-60'}`}>
         <input
           type="checkbox"
           checked={on}
@@ -42,7 +44,7 @@ function PointsBox({ pts, balance, maxPts, pointsUsed, wanted, onChange }) {
         />
         Pakai poin
       </label>
-      <p className="text-xs text-muted">{note}</p>
+      <p className="mt-1.5 text-xs text-muted">{note}</p>
       {on && maxPts > MIN_REDEEM && (
         <div className="mt-3">
           <label htmlFor="poin-pakai" className="flex justify-between text-sm font-semibold text-ink-2">
@@ -63,7 +65,7 @@ function PointsBox({ pts, balance, maxPts, pointsUsed, wanted, onChange }) {
           />
         </div>
       )}
-      <p className="mt-2 text-xs text-faint">1 poin = {rupiah(POINT_VALUE)}. Dapat 10 poin tiap kursi yang dibeli.</p>
+      <p className="mt-1 text-xs text-muted">1 poin = {rupiah(POINT_VALUE)}.</p>
     </div>
   )
 }
@@ -104,7 +106,7 @@ export default function Checkout() {
 
   const { data: showtime, loading, error, reload } = useAsync(
     async () =>
-      unwrap(await supabase.from('showtimes').select('*, movies(title), cinemas(name, city)').eq('id', showtimeId).maybeSingle()),
+      unwrap(await supabase.from('showtimes').select(`*, movies(${MOVIE_ART}), cinemas(name, city)`).eq('id', showtimeId).maybeSingle()),
     [showtimeId]
   )
 
@@ -141,7 +143,7 @@ export default function Checkout() {
   const [blocked, setBlocked] = useState(false)
   const seatKey = seats.join(',')
   async function hold() {
-    const r = await holdSeats(showtimeId, seats)
+    const r = await holdSeats(showtimeId, seats, venue?.key)
     if (!r.error) {
       setHeldUntil(r.until)
       return true
@@ -357,20 +359,12 @@ export default function Checkout() {
 
   const summary = (
     <div className="overflow-hidden nb-card">
-      <div className="border-b-2 border-edge bg-tile-yellow p-4">
-        <p className="text-lg font-bold leading-snug tracking-tight">{showtime.movies.title}</p>
-        {venue ? (
-          <>
-            <p className="mt-1 text-sm font-bold">{venue.name}</p>
-            {SITE.showBranches && <p className="text-xs text-ink-2">Jadwal dan harga cabang {cinemaLabel(showtime)}</p>}
-          </>
-        ) : (
-          showtime.cinemas && <p className="mt-1 text-sm font-bold">{cinemaLabel(showtime)}</p>
-        )}
-        <p className="mt-1 text-xs capitalize text-ink-2">
-          {fmtDate(showtime.starts_at)} · {fmtTime(showtime.starts_at)} · {studioLabel(classCinema(venue, showtime.cinemas), showtime.studio)}
-        </p>
-      </div>
+      <OrderHead
+        movie={showtime.movies}
+        place={venue ? venue.name : showtime.cinemas ? cinemaLabel(showtime) : ''}
+        note={venue && SITE.showBranches ? `Jadwal dan harga cabang ${cinemaLabel(showtime)}` : null}
+        when={`${fmtDate(showtime.starts_at)}, ${fmtTime(showtime.starts_at)}, ${studioLabel(classCinema(venue, showtime.cinemas), showtime.studio)}`}
+      />
       <div className="p-4">
         <ul className="divide-y divide-line text-sm">
           {seats.map((c) => (
@@ -405,8 +399,11 @@ export default function Checkout() {
         {snackItems.length > 0 && (
           <ul className="tnum mt-3 space-y-1 border-t border-line pt-3 text-sm">
             {snackItems.map((s) => (
-              <li key={s.id} className="flex justify-between">
-                <span>{s.qty}× {s.name}</span>
+              <li key={s.id} className="flex items-center justify-between gap-3">
+                <span className="flex min-w-0 items-center gap-2">
+                  <SnackArt name={s.name} src={s.image_url} className="size-8 shrink-0 rounded-md border-2 border-edge" />
+                  {s.qty}× {s.name}
+                </span>
                 <span>{rupiah(s.price * s.qty)}</span>
               </li>
             ))}
@@ -429,8 +426,8 @@ export default function Checkout() {
   if (authLoading) return <Skeleton className="h-72" />
   if (!user) {
     return (
-      <div className="mx-auto max-w-xl space-y-6">
-        <h1 className={pageTitleCls}>Ringkasan pesanan</h1>
+      <div className="grid gap-5 lg:grid-cols-2 lg:items-start lg:gap-6">
+        <h1 className={`${pageTitleCls} lg:col-span-2`}>Ringkasan pesanan</h1>
         {summary}
         <div role="region" aria-labelledby="gate-judul" className="rounded-xl border-2 border-warn-line bg-warn-bg p-5">
           <h2 id="gate-judul" className="text-lg font-bold tracking-tight">Masuk dulu untuk memesan</h2>
@@ -449,15 +446,22 @@ export default function Checkout() {
     )
   }
 
+  const boxTitle = 'font-display text-xl font-extrabold tracking-tight'
+  const payButton = (
+    <button type="submit" disabled={paying} className={`${btnPrimary} w-full`}>
+      {`Lanjut bayar ${rupiah(total)}`}
+    </button>
+  )
+
   return (
-    <form onSubmit={proceed} className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_23rem] lg:gap-x-12">
-      <h1 className={`${pageTitleCls} lg:col-span-2`}>{step === 'pay' ? 'Pembayaran' : 'Ringkasan pesanan'}</h1>
+    <form onSubmit={proceed}>
+      <div className="mb-5 flex flex-wrap items-end justify-between gap-x-6 gap-y-3 sm:mb-6">
+        <h1 className={pageTitleCls}>{step === 'pay' ? 'Pembayaran' : 'Ringkasan pesanan'}</h1>
+        <FlowSteps at={1} />
+      </div>
 
-      {/* di HP dan tablet, saat membayar, kode QR / nomor VA tampil lebih dulu dan ringkasan pesanan di bawahnya */}
-      <div className={`lg:order-none lg:col-start-2 lg:row-start-2 lg:sticky lg:top-24 lg:self-start ${step === 'pay' ? 'order-2' : ''}`}>{summary}</div>
-
-      {step === 'pay' && payment ? (
-        <div className="lg:col-start-1 lg:row-start-2">
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start lg:gap-6">
+        {step === 'pay' && payment ? (
           <PaymentPanel
             method={method}
             payment={payment}
@@ -470,96 +474,94 @@ export default function Checkout() {
             }}
             onRenew={startPayment}
           />
-        </div>
-      ) : (
-      <div className="space-y-6 lg:col-start-1 lg:row-start-2">
-      {heldUntil && <HoldNote until={heldUntil} onExpire={hold} />}
-      <div>
-        <label htmlFor="nama" className="block text-sm font-semibold text-ink-2">Nama panggilan</label>
-        <input
-          id="nama"
-          value={name}
-          onChange={(e) => setTyped(e.target.value)}
-          maxLength={30}
-          placeholder="Contoh: Dinda"
-          className={`mt-1 ${fieldCls}`}
-        />
-        <p className="mt-1 text-xs text-faint">
-          Diambil dari profilmu (atau nama akunmu), boleh kamu ganti. Nama ini ikut tersimpan di data pesanan.
-        </p>
-      </div>
+        ) : (
+          <div className="min-w-0 space-y-5">
+            {heldUntil && <HoldNote until={heldUntil} onExpire={hold} />}
 
-      <div>
-        <label htmlFor="promo" className="block text-sm font-semibold text-ink-2">Promo (opsional)</label>
-        <div className="mt-1 flex gap-2">
-          <input
-            id="promo"
-            value={promoInput}
-            onChange={(e) => setPromoInput(e.target.value.toUpperCase())}
-            onKeyDown={(e) => {
-              // Enter di kolom ini = "Pakai", BUKAN membayar (form ini akan mengirim pesanan kalau Enter dibiarkan)
-              if (e.key === 'Enter') {
-                e.preventDefault()
-                if (!promo && !promoBusy) applyCode()
-              }
-            }}
-            disabled={!!promo || promoBusy}
-            maxLength={20}
-            autoCapitalize="characters"
-            autoComplete="off"
-            spellCheck={false}
-            placeholder="Ketik kode promo di sini"
-            aria-describedby="promo-info"
-            className={`${fieldCls} min-w-0 flex-1 uppercase tracking-wide disabled:opacity-60`}
-          />
-          {promo ? (
-            <button type="button" onClick={removePromo} className={btnGhost}>Hapus</button>
-          ) : (
-            <button type="button" onClick={applyCode} disabled={promoBusy} className={btnGhost}>
-              {promoBusy ? 'Memeriksa…' : 'Pakai'}
-            </button>
+            <SnackPicker menu={menu || []} qty={snackQty} onChange={setSnackQty} />
+
+            <section aria-labelledby="potongan-judul" className="nb-card p-4 sm:p-5">
+              <h2 id="potongan-judul" className={boxTitle}>Potongan harga</h2>
+              <p className="mt-1 text-sm text-muted">Berlaku untuk harga tiket, tidak untuk makanan.</p>
+              <div className="mt-4 grid gap-5 sm:grid-cols-2">
+                <div>
+                  <label htmlFor="promo" className="mb-1.5 block text-sm font-bold">Kode promo</label>
+                  <div className="flex gap-2">
+                    <input
+                      id="promo"
+                      value={promoInput}
+                      onChange={(e) => setPromoInput(e.target.value.toUpperCase())}
+                      onKeyDown={(e) => {
+                        // Enter di kolom ini = "Pakai", BUKAN membayar (form ini akan mengirim pesanan kalau Enter dibiarkan)
+                        if (e.key === 'Enter') {
+                          e.preventDefault()
+                          if (!promo && !promoBusy) applyCode()
+                        }
+                      }}
+                      disabled={!!promo || promoBusy}
+                      maxLength={20}
+                      autoCapitalize="characters"
+                      autoComplete="off"
+                      spellCheck={false}
+                      placeholder="Contoh: HEMAT20"
+                      aria-describedby="promo-info"
+                      className={`${fieldCls} min-w-0 flex-1 disabled:opacity-60`}
+                    />
+                    {promo ? (
+                      <button type="button" onClick={removePromo} className={`${btnGhost} px-4`}>Hapus</button>
+                    ) : (
+                      <button type="button" onClick={applyCode} disabled={promoBusy} className={`${btnGhost} px-4`}>
+                        {promoBusy ? 'Memeriksa…' : 'Pakai'}
+                      </button>
+                    )}
+                  </div>
+                  <p id="promo-info" role={promoMsg ? (promoMsg.ok ? 'status' : 'alert') : undefined} className={`mt-1.5 text-xs ${promoMsg ? (promoMsg.ok ? 'font-bold text-ok' : 'font-bold text-danger') : 'text-muted'}`}>
+                    {promoMsg ? promoMsg.text : <>Lihat <Link to="/promo" className="font-bold text-accent-ink underline">promo hari ini</Link>. Satu kode sekali pakai.</>}
+                  </p>
+                </div>
+                <div>
+                  <p className="mb-1.5 text-sm font-bold">Poin</p>
+                  <PointsBox pts={pts} balance={balance} maxPts={maxPts} pointsUsed={pointsUsed} wanted={ptsWanted} onChange={setPtsWanted} />
+                </div>
+              </div>
+            </section>
+
+            <section aria-labelledby="bayar-lewat" className="nb-card p-4 sm:p-5">
+              <h2 id="bayar-lewat" className={boxTitle}>Pemesan dan cara bayar</h2>
+              <div className="mt-4 max-w-sm">
+                <label htmlFor="nama" className="mb-1.5 block text-sm font-bold">Nama panggilan</label>
+                <input id="nama" value={name} onChange={(e) => setTyped(e.target.value)} maxLength={30} placeholder="Contoh: Dinda" className={fieldCls} />
+                <p className="mt-1.5 text-xs text-muted">Tercetak di tiket. Diambil dari profilmu, boleh diganti.</p>
+              </div>
+              <fieldset className="mt-5">
+                <legend className="mb-1.5 text-sm font-bold">Metode pembayaran</legend>
+                <div className="grid gap-2.5 sm:grid-cols-3">
+                  {METHODS.map((m) => (
+                    <label key={m.id} className="flex min-h-14 cursor-pointer items-center gap-3 rounded-xl border-2 border-edge bg-panel px-3 text-sm font-bold leading-tight has-[:checked]:bg-tile-yellow has-[:checked]:shadow-nb has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent-ink">
+                      <input type="radio" name="method" value={m.label} checked={methodId === m.id} onChange={() => setMethodId(m.id)} className="size-4 shrink-0 accent-[var(--color-accent-ink)]" />
+                      {m.label}
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+            </section>
+          </div>
+        )}
+
+        {/* ringkasan dan tombol bayar: menempel di kanan pada layar lebar, di akhir halaman pada HP */}
+        <div className="space-y-4 lg:sticky lg:top-24">
+          {summary}
+          {step === 'form' && (
+            <>
+              {formError && <p role="alert" className="rounded-xl border-2 border-danger-line bg-danger-bg p-3 text-sm font-bold text-danger">{formError}</p>}
+              {payButton}
+              <button type="button" onClick={() => { releaseSeats(); navigate(-1) }} disabled={paying} className="min-h-11 w-full text-sm font-bold underline">
+                Ganti kursi
+              </button>
+            </>
           )}
         </div>
-        <p id="promo-info" role={promoMsg ? (promoMsg.ok ? 'status' : 'alert') : undefined} className={`mt-1 text-sm ${promoMsg ? (promoMsg.ok ? 'text-ok' : 'text-danger') : 'text-faint'}`}>
-          {promoMsg ? promoMsg.text : <>Promo hari ini ada di <Link to="/promo" className="font-semibold text-accent-ink underline">halaman promo</Link>. Satu promo hanya bisa dipakai sekali.</>}
-        </p>
       </div>
-
-      <PointsBox
-        pts={pts}
-        balance={balance}
-        maxPts={maxPts}
-        pointsUsed={pointsUsed}
-        wanted={ptsWanted}
-        onChange={setPtsWanted}
-      />
-
-      <SnackPicker menu={menu || []} qty={snackQty} onChange={setSnackQty} />
-
-      <fieldset>
-        <legend className="text-sm font-semibold text-ink-2">Metode pembayaran</legend>
-        <div className="mt-2 space-y-2">
-          {METHODS.map((m) => (
-            <label key={m.id} className="flex min-h-11 items-center gap-3 rounded-xl border-2 border-edge bg-panel px-3 text-sm font-semibold has-[:checked]:bg-tile-yellow">
-              <input type="radio" name="method" value={m.label} checked={methodId === m.id} onChange={() => setMethodId(m.id)} className="size-4 accent-[var(--color-accent-ink)]" />
-              {m.label}
-            </label>
-          ))}
-        </div>
-      </fieldset>
-
-      
-
-      {formError && <p role="alert" className="text-sm text-danger">{formError}</p>}
-
-      <div className="flex gap-3">
-        <button type="button" onClick={() => { releaseSeats(); navigate(-1) }} disabled={paying} className={btnGhost}>Kembali</button>
-        <button type="submit" disabled={paying} className={`${btnPrimary} flex-1`}>
-          {`Lanjut bayar ${rupiah(total)}`}
-        </button>
-      </div>
-      </div>
-      )}
     </form>
   )
 }

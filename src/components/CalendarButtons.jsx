@@ -12,8 +12,8 @@ export default function CalendarButtons(props) {
     setTimeout(() => URL.revokeObjectURL(url), 5000)
   }
   return (
-    <section aria-labelledby="kalender" className="nb-flat mx-auto mt-6 max-w-3xl p-4 print:hidden">
-      <h2 id="kalender" className="font-display text-lg font-extrabold">Pasang pengingat</h2>
+    <section aria-labelledby="kalender" className="nb-flat flex h-full flex-col items-start p-4 sm:p-5 print:hidden">
+      <h2 id="kalender" className="font-display text-lg font-extrabold tracking-tight">Pasang pengingat</h2>
       <p className="mt-1 text-sm text-ink-2">Simpan jam tayang ke kalendermu supaya tidak terlewat.</p>
       <div className="mt-3 flex flex-wrap gap-3">
         <a href={google} target="_blank" rel="noopener noreferrer" className={btnGhost}>Google Calendar</a>

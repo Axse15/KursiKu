@@ -20,9 +20,9 @@ const TOP_N = 5 // jumlah film di petak "Film terlaris"
 // Pintu masuk kecil di bawah banner: satu baris berisi judul, keterangan singkat, dan panah.
 function QuickTile({ to, tone, title, hint, badge = null, extra = null, className = '' }) {
   return (
-    <Link to={to} className={`group nb-card nb-lift flex items-center justify-between gap-3 p-3 sm:p-4 lg:flex-col lg:items-start lg:p-6 ${tone} ${className}`}>
+    <Link to={to} className={`group nb-card nb-lift flex items-center justify-between gap-3 p-3 sm:p-4 lg:flex-col lg:items-start lg:p-5 ${tone} ${className}`}>
       <span className="min-w-0">
-        <span className="block font-display text-lg font-extrabold leading-tight tracking-tight lg:text-3xl">{title}</span>
+        <span className="block font-display text-lg font-extrabold leading-tight tracking-tight lg:text-2xl">{title}</span>
         <span className="mt-0.5 block truncate text-xs text-ink-2 lg:mt-2 lg:whitespace-normal lg:text-sm">{hint}</span>
         {extra && <span className="mt-4 hidden flex-wrap gap-1.5 lg:flex">{extra}</span>}
       </span>
@@ -121,11 +121,11 @@ function Hero({ films, nowCount, soonCount }) {
     'right-0 top-8 w-[33%] rotate-6 sm:top-10',
   ]
   return (
-    <section aria-labelledby="hero-judul" className="nb-card relative overflow-hidden bg-tile-yellow px-5 py-7 sm:px-8 sm:py-9 lg:px-12 lg:py-12" style={DOTS}>
-      <div className="grid items-center gap-8 lg:grid-cols-12 lg:gap-6">
-        <div className="min-w-0 lg:col-span-7">
+    <section aria-labelledby="hero-judul" className="nb-card relative flex h-full items-center overflow-hidden bg-tile-yellow px-5 py-7 sm:px-8 sm:py-9" style={DOTS}>
+      <div className="grid w-full items-center gap-8 md:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] md:gap-6">
+        <div className="min-w-0">
           <p className="text-sm font-bold text-ink-2">{todayLabel()}</p>
-          <h1 id="hero-judul" className="mt-2 font-display text-[2.6rem] font-extrabold leading-[0.95] tracking-tight sm:text-6xl lg:text-7xl">
+          <h1 id="hero-judul" className="mt-2 font-display text-[2.6rem] font-extrabold leading-[0.95] tracking-tight sm:text-6xl">
             Mau nonton apa hari ini?
           </h1>
           <p className="mt-4 max-w-md text-base text-ink-2">
@@ -155,14 +155,11 @@ function Hero({ films, nowCount, soonCount }) {
             <Link to="/segera-hadir" className={chip}>
               Segera hadir <span className="tnum rounded-md bg-tile-lilac px-1.5 text-xs">{soonCount}</span>
             </Link>
-            <Link to="/promo" className={chip}>
-              Promo
-            </Link>
           </div>
         </div>
 
         {films.length > 0 && (
-          <div aria-hidden="true" className="relative mx-auto h-52 w-full max-w-sm sm:h-72 lg:col-span-5 lg:h-80 lg:max-w-none">
+          <div aria-hidden="true" className="relative mx-auto h-48 w-full max-w-xs sm:h-64 md:max-w-none">
             {films.slice(0, 3).map((m, i) => (
               <Link
                 key={m.id}
@@ -183,7 +180,6 @@ function Hero({ films, nowCount, soonCount }) {
 export default function Home() {
   const [tab, setTab] = useState('now') // 'now' | 'soon'
   const { cinemas, selected, error: cinemaError, reload: reloadCinemas } = useCinema()
-  const kotaCabang = [...new Set(cinemas.map((c) => c.city))]
   const cinemaId = selected?.id ?? null
   const { data, loading, error, reload, next, fromPrice, bestDeal, info, nowShowing, upcoming } = useFilms(cinemaId)
   const ranking = useRanking() // dipanggil sebelum return awal supaya urutan hook tetap
@@ -266,42 +262,36 @@ export default function Home() {
 
   return (
     <div className="space-y-10 sm:space-y-12">
+      {/* bento pembuka: tiket berikutnya, sapaan + pencarian, lalu dua pintu masuk di sampingnya */}
+      <div className="space-y-4 lg:space-y-5">
       <NextShow />
-      <Hero
-        films={(ranking.rows ? ranking.rows.map((r) => r.movie) : nowShowing).slice(0, 3)}
-        nowCount={nowShowing.length}
-        soonCount={upcoming.length}
-      />
-
       <ReleasedNotice movies={data.movies} next={next} info={info} />
-
-      {/* banner besar di kiri, dua petak pintu masuk bertumpuk di kanan */}
-      <div className="grid gap-4 lg:grid-cols-12 lg:gap-5">
-        <div className="min-w-0 lg:col-span-8">
-          {slides.length > 0 ? <Banner key={cinemaId ?? 'all'} slides={slides} next={next} /> : null}
-        </div>
-        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:col-span-4 lg:grid-cols-1 lg:grid-rows-2 lg:gap-5">
-          <PromoStrip />
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_19rem] lg:gap-5">
+        <Hero
+          films={(ranking.rows ? ranking.rows.map((r) => r.movie) : nowShowing).slice(0, 3)}
+          nowCount={nowShowing.length}
+          soonCount={upcoming.length}
+        />
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-1 lg:grid-rows-2 lg:gap-5">
+          <PromoStrip maxPct={Math.max(0, ...Object.values(bestDeal).map((d) => d.pct))} />
           <QuickTile
             to="/bioskop"
             tone="bg-tile-green"
             title={selected ? 'Bioskop pilihanmu' : 'Pilihan bioskop'}
-            hint={selected ? `${selected.name}, ${selected.city}` : SITE.showBranches ? 'Cabang KursiKu dan bioskop sungguhan di kotamu' : 'XXI, CGV, dan bioskop lain di kotamu'}
+            hint={selected ? `${selected.name}, ${selected.city}` : SITE.showBranches ? 'Cabang KursiKu dan bioskop sungguhan di kotamu' : 'Cari yang terdekat dari lokasimu'}
             extra={
               <>
-                {kotaCabang.slice(0, 3).map((kota) => (
-                  <Chip key={kota} tone="plain">
-                    {kota}
-                  </Chip>
+                {['XXI', 'CGV', 'Cinépolis'].map((b) => (
+                  <Chip key={b} tone="plain">{b}</Chip>
                 ))}
-                {kotaCabang.length > 3 && <Chip tone="plain">+{kotaCabang.length - 3} kota</Chip>}
               </>
             }
           />
         </div>
       </div>
+      </div>
 
-      {/* 3. deretan poster yang digeser ke samping: sedang tayang / coming soon */}
+      {/* deretan poster yang digeser ke samping: sedang tayang / coming soon */}
       <section aria-labelledby="pilihan-judul">
         <SectionTitle
           id="pilihan-judul"
@@ -346,6 +336,13 @@ export default function Home() {
           </ul>
         )}
       </section>
+
+      {slides.length > 0 && (
+        <section aria-labelledby="sorotan-judul">
+          <SectionTitle id="sorotan-judul">Sorotan minggu ini</SectionTitle>
+          <Banner key={cinemaId ?? 'all'} slides={slides} next={next} />
+        </section>
+      )}
 
       <ForYou movies={data.movies} nowShowing={nowShowing} card={card} />
 

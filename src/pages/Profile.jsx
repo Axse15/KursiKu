@@ -20,13 +20,14 @@ import MemberCards, { DeleteAccount } from "../components/MemberCards";
 import {
   Empty,
   ErrorBox,
-  SectionTitle,
   Skeleton,
   btnGhost,
   btnPrimary,
   fieldCls,
   pageTitleCls,
 } from "../components/ui";
+import { useVenues } from "../lib/extra";
+import { SITE } from "../lib/site";
 import { BOOKING_SELECT } from "./Ticket";
 
 const fmtJoined = (iso) =>
@@ -63,11 +64,9 @@ function groupOrders(rows) {
 
 function Stat({ label, value, className = "" }) {
   return (
-    <div className={`nb-card p-4 ${className}`}>
+    <div className={`px-5 py-4 ${className}`}>
       <dt className="text-xs text-muted">{label}</dt>
-      <dd className="tnum mt-2 break-words text-xl font-extrabold leading-tight sm:text-2xl">
-        {value}
-      </dd>
+      <dd className="tnum mt-0.5 break-words font-display text-xl font-extrabold leading-tight">{value}</dd>
     </div>
   );
 }
@@ -97,14 +96,14 @@ const todayJakarta = () =>
     new Date(),
   );
 
-// Kelengkapan profil: berapa dari 7 data yang sudah terisi, dan apa yang masih kosong.
+// Kelengkapan profil: berapa data yang sudah terisi, dan apa yang masih kosong.
 const COMPLETENESS = [
   ["full_name", "nama lengkap"],
   ["phone", "nomor HP"],
   ["birth_date", "tanggal lahir"],
   ["gender", "jenis kelamin"],
   ["city", "kota"],
-  ["favorite_cinema_id", "bioskop favorit"],
+  ...(SITE.showBranches ? [["favorite_cinema_id", "bioskop favorit"]] : []),
   ["avatar_url", "foto profil"],
 ];
 function completeness(profile) {
@@ -305,6 +304,7 @@ export default function Profile() {
   }, [user?.id]);
 
   const { data: promoMap } = usePromoMap();
+  const venueOf = useVenues((orders || []).map((o) => o.code));
 
   // draft = isian yang sedang diubah (kolom yang belum disentuh tetap memakai nilai tersimpan)
   const [draft, setDraft] = useState({});
@@ -392,7 +392,7 @@ export default function Profile() {
         o.deal_percent,
         o.points,
       ).total;
-      const name = o.showtime.cinemas?.name;
+      const name = venueOf(o.code)?.name || (SITE.showBranches ? o.showtime.cinemas?.name : null);
       if (name) perCinema[name] = (perCinema[name] || 0) + 1;
     }
     const top = Object.entries(perCinema).sort((a, b) => b[1] - a[1])[0];
@@ -404,96 +404,65 @@ export default function Profile() {
   const name = profile?.full_name || displayName(user);
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-5 sm:space-y-6">
       <h1 className={pageTitleCls}>Profil</h1>
 
-      {/* bento atas: identitas + foto, dan poin */}
-      <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-12">
-        <section
-          aria-labelledby="akun-judul"
-          className="nb-card flex flex-col bg-tile-yellow p-5 sm:p-6 lg:col-span-7"
-        >
-          <h2 id="akun-judul" className="sr-only">
-            Akun
-          </h2>
-          <AvatarUploader size={112} />
-          <div className="mt-5 min-w-0 border-t-2 border-edge pt-4">
-            <p className="break-words font-display text-2xl font-extrabold leading-tight tracking-tight">
-              {name}
-            </p>
-            {user.email && (
-              <p className="mt-1 break-all text-sm text-ink-2">{user.email}</p>
-            )}
-            <p className="mt-1 text-xs text-ink-2">
-              Masuk dengan {providerOf(user) === "google" ? "Google" : "email"}
-              {user.created_at && ` · bergabung ${fmtJoined(user.created_at)}`}
-            </p>
+      {/* identitas selebar halaman: foto dan akun, kelengkapan, lalu ringkasan pesanan */}
+      <section aria-labelledby="akun-judul" className="nb-card overflow-hidden">
+        <h2 id="akun-judul" className="sr-only">Akun</h2>
+        <div className="grid gap-6 bg-tile-yellow p-5 sm:p-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-center lg:gap-10">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-6">
+            <AvatarUploader size={96} />
+            <div className="min-w-0">
+              <p className="break-words font-display text-2xl font-extrabold leading-tight tracking-tight sm:text-3xl">{name}</p>
+              {user.email && <p className="mt-1 break-all text-sm text-ink-2">{user.email}</p>}
+              <p className="mt-1 text-xs text-ink-2">
+                Masuk dengan {providerOf(user) === "google" ? "Google" : "email"}
+                {user.created_at && `, bergabung ${fmtJoined(user.created_at)}`}
+              </p>
+            </div>
           </div>
-
           {(() => {
             const c = completeness(profile);
             return (
-              <div className="mt-auto pt-5">
+              <div>
                 <p className="flex items-baseline justify-between text-sm font-bold">
                   <span>Kelengkapan profil</span>
-                  <span className="tnum">
-                    {c.done} dari {c.total}
-                  </span>
+                  <span className="tnum">{c.done} dari {c.total}</span>
                 </p>
-                <div
-                  className="mt-1.5 h-3 overflow-hidden rounded-full border-2 border-edge bg-panel"
-                  role="img"
-                  aria-label={`${c.done} dari ${c.total} data profil terisi`}
-                >
-                  <div
-                    className="h-full bg-accent"
-                    style={{ width: `${(c.done / c.total) * 100}%` }}
-                  />
+                <div className="mt-1.5 h-3 overflow-hidden rounded-full border-2 border-edge bg-panel" role="img" aria-label={`${c.done} dari ${c.total} data profil terisi`}>
+                  <div className="h-full bg-accent" style={{ width: `${(c.done / c.total) * 100}%` }} />
                 </div>
-                <p className="mt-1.5 text-xs text-ink-2">
-                  {c.missing.length === 0
-                    ? "Semua data terisi."
-                    : `Belum diisi: ${c.missing.join(", ")}.`}
-                </p>
+                <p className="mt-1.5 text-xs text-ink-2">{c.missing.length === 0 ? "Semua data terisi." : `Belum diisi: ${c.missing.join(", ")}.`}</p>
               </div>
             );
           })()}
-        </section>
-
-        <div className="lg:col-span-5">
-          <PointsCard key={pointsTick} />
         </div>
-      </div>
-
-      <section aria-labelledby="stat-judul">
-        <SectionTitle id="stat-judul">Ringkasan pesananmu</SectionTitle>
-        {ordersError ? (
-          <ErrorBox message={ordersError} onRetry={reload} />
-        ) : !stats ? (
-          <Skeleton className="h-24" />
-        ) : (
-          <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-            <Stat label="Pesanan" value={stats.orderCount} />
-            <Stat
-              label="Total belanja (setelah diskon, promo & poin)"
-              value={rupiah(stats.spent)}
-            />
-            <Stat
-              label="Bioskop terfavorit"
-              value={stats.topCinema}
-              className="col-span-2 sm:col-span-1"
-            />
-          </dl>
-        )}
-        <p className="mt-3 text-sm">
-          <Link to="/riwayat" className="font-bold text-accent-ink underline">
-            Lihat semua riwayat pesanan
-          </Link>
-        </p>
+        <div className="border-t-2 border-edge">
+          {ordersError ? (
+            <div className="p-4"><ErrorBox message={ordersError} onRetry={reload} /></div>
+          ) : !stats ? (
+            <Skeleton className="m-4 h-14" />
+          ) : (
+            <dl className="grid grid-cols-2 sm:grid-cols-[auto_auto_minmax(0,1fr)_auto] sm:divide-x-2 sm:divide-line">
+              <Stat label="Pesanan" value={stats.orderCount} />
+              <Stat label="Total belanja" value={rupiah(stats.spent)} />
+              <Stat label="Bioskop tersering" value={stats.topCinema} className="col-span-2 sm:col-span-1" />
+              <div className="col-span-2 flex items-center px-5 pb-4 sm:col-span-1 sm:pb-0">
+                <Link to="/riwayat" className="inline-flex min-h-11 items-center text-sm font-bold text-accent-ink underline">Lihat riwayat</Link>
+              </div>
+            </dl>
+          )}
+        </div>
       </section>
 
-      <MemberCards onPoints={() => setPointsTick((n) => n + 1)} />
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start lg:gap-6">
+      <div className="space-y-5 lg:order-2">
+        <PointsCard key={pointsTick} />
+        <MemberCards onPoints={() => setPointsTick((n) => n + 1)} />
+      </div>
 
+      <div className="min-w-0 space-y-6">
       <form
         onSubmit={onSave}
         aria-labelledby="atur-judul"
@@ -628,7 +597,7 @@ export default function Profile() {
             />
           </div>
 
-          <div className="sm:col-span-2">
+          {SITE.showBranches && <div className="sm:col-span-2">
             <label htmlFor="fav" className={label}>
               Bioskop favorit
             </label>
@@ -650,7 +619,7 @@ export default function Profile() {
               Jadi pilihan awal di beranda, juga di perangkat lain yang kamu
               pakai masuk.
             </p>
-          </div>
+          </div>}
         </div>
 
         {msg && (
@@ -711,6 +680,8 @@ export default function Profile() {
         Email hanya tampil di halaman ini dan tidak ikut tersimpan di data
         pesanan. Pesanan yang sudah dibuat tidak bisa dihapus dari sini.
       </p>
+      </div>
+      </div>
     </div>
   );
 }
