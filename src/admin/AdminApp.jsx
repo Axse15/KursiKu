@@ -26,6 +26,8 @@ import Showtimes from "./Showtimes";
 import AdminCinemas from "./AdminCinemas";
 import Users from "./Users";
 import Log from "./Log";
+import SeatMarks from "./SeatMarks";
+import AdminReviews from "./AdminReviews";
 
 // Menu di sidebar (layar lebar), dikelompokkan.
 const GROUPS = [
@@ -46,6 +48,8 @@ const GROUPS = [
       { to: "/admin/film", label: "Film", icon: "film" },
       { to: "/admin/jadwal", label: "Jadwal", icon: "calendar" },
       { to: "/admin/bioskop", label: "Bioskop", icon: "pin" },
+      { to: "/admin/kursi", label: "Kursi", icon: "grid" },
+      { to: "/admin/ulasan", label: "Ulasan", icon: "inbox" },
       { to: "/admin/promo", label: "Promo", icon: "tag" },
     ],
   },
@@ -72,6 +76,8 @@ const MORE = [
   { to: "/admin/analisis", label: "Analisis", icon: "chart" },
   { to: "/admin/jadwal", label: "Jadwal", icon: "calendar" },
   { to: "/admin/bioskop", label: "Bioskop", icon: "pin" },
+  { to: "/admin/kursi", label: "Kursi", icon: "grid" },
+  { to: "/admin/ulasan", label: "Ulasan", icon: "inbox" },
   { to: "/admin/promo", label: "Promo", icon: "tag" },
   { to: "/admin/pengguna", label: "Pengguna", icon: "users" },
   { to: "/admin/log", label: "Log", icon: "log" },
@@ -392,6 +398,8 @@ export default function AdminApp() {
             <Route path="loket" element={<Loket />} />
             <Route path="pembatalan" element={<Pembatalan />} />
             <Route path="analisis" element={<Analysis />} />
+            <Route path="kursi" element={<SeatMarks />} />
+            <Route path="ulasan" element={<AdminReviews />} />
             <Route path="promo" element={<Promos />} />
             <Route path="film" element={<Films />} />
             <Route path="jadwal" element={<Showtimes />} />

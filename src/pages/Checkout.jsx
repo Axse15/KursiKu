@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { supabase, unwrap } from '../lib/supabase'
 import { useAsync } from '../lib/useAsync'
@@ -17,6 +17,8 @@ import { BANKS, METHODS, newPayment } from '../lib/payment'
 import PaymentPanel from '../components/PaymentPanel'
 import { Empty, ErrorBox, Skeleton, btnGhost, btnPrimary, fieldCls, pageTitleCls } from '../components/ui'
 import { SITE } from '../lib/site'
+import { holdSeats, releaseSeats, saveMeta } from '../lib/extra'
+import { fmtCountdown } from '../lib/payment'
 
 // Kotak tukar poin di checkout. pts = null saat memuat atau kalau fungsi my_points belum ada (supabase-v10.sql belum dijalankan).
 function PointsBox({ pts, balance, maxPts, pointsUsed, wanted, onChange }) {
@@ -65,6 +67,28 @@ function PointsBox({ pts, balance, maxPts, pointsUsed, wanted, onChange }) {
   )
 }
 
+// Sisa waktu kursi ditahan. Habis = kursi dilepas; pembeli bisa menahannya lagi kalau belum diambil orang lain.
+function HoldNote({ until, onExpire }) {
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 1000)
+    return () => clearInterval(t)
+  }, [])
+  const left = until - now
+  if (left > 0)
+    return (
+      <p className="nb-flat bg-tile-green p-3 text-sm">
+        Kursimu ditahan <strong className="tnum">{fmtCountdown(left)}</strong> lagi. Selama itu orang lain tidak bisa mengambilnya.
+      </p>
+    )
+  return (
+    <p role="alert" className="rounded-xl border-2 border-warn-line bg-warn-bg p-3 text-sm">
+      Waktu tahan kursi habis.{' '}
+      <button type="button" onClick={onExpire} className="font-bold underline">Tahan lagi</button>
+    </p>
+  )
+}
+
 export default function Checkout() {
   const { showtimeId } = useParams()
   const [params] = useSearchParams()
@@ -106,6 +130,32 @@ export default function Checkout() {
   const { data: pts, reload: reloadPoints } = usePoints()
   const [ptsWanted, setPtsWanted] = useState(0)
 
+  // Kursi ditahan 10 menit sejak halaman ini terbuka (supabase-v25). heldUntil null = fitur belum ada di database.
+  const [heldUntil, setHeldUntil] = useState(null)
+  const [blocked, setBlocked] = useState(false)
+  const seatKey = seats.join(',')
+  async function hold() {
+    const r = await holdSeats(showtimeId, seats)
+    if (!r.error) {
+      setHeldUntil(r.until)
+      return true
+    }
+    if (/seat_held|seat_taken|seat_closed/.test(r.error)) setConflict(true)
+    else if (/account_blocked/.test(r.error)) setBlocked(true)
+    else setFormError('Kursi belum bisa ditahan. Periksa koneksi internetmu lalu coba lagi.')
+    return false
+  }
+  useEffect(() => {
+    if (user?.id && seatsValid) hold()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id, showtimeId, seatKey])
+
+  if (blocked)
+    return (
+      <Empty title="Akunmu sedang dibatasi">
+        Akun ini belum bisa memesan tiket. Tiket yang sudah kamu beli tetap berlaku.
+      </Empty>
+    )
   if (error) return <ErrorBox message={error} onRetry={reload} />
   if (loading && !showtime) return <Skeleton className="h-72" />
   // paket kursi (mis. Sweetbox) harus utuh; alamat yang diubah manual dan memotong paket ditolak
@@ -184,7 +234,7 @@ export default function Checkout() {
   }
 
   // Langkah 1: periksa isian, lalu tampilkan QR / nomor virtual account
-  function proceed(e) {
+  async function proceed(e) {
     e.preventDefault()
     if (!user) return // penjaga cadangan; tombol bayar juga tidak tampil untuk tamu
     const customer = name.trim()
@@ -206,8 +256,15 @@ export default function Checkout() {
       return
     }
     setFormError('')
-    setPayment(newPayment(total))
+    if (!(await startPayment())) return
     setStep('pay')
+  }
+
+  // kode bayar baru = kursi ditahan 10 menit lagi, supaya waktu tahan tidak habis sebelum waktu bayar
+  async function startPayment() {
+    if (!(await hold())) return false
+    setPayment(newPayment(total))
+    return true
   }
 
   // Langkah 2: pembayaran masuk (QRIS/e-wallet terdeteksi otomatis, transfer bank lewat tombol), pesanan disimpan
@@ -238,7 +295,8 @@ export default function Checkout() {
 
     if (insertError) {
       setPaying(false)
-      if (insertError.code === '23505') setConflict(true) // unique violation
+      if (insertError.code === '23505' || /seat_held|seat_closed/.test(insertError.message || '')) setConflict(true)
+      else if (/account_blocked/.test(insertError.message || '')) setBlocked(true)
       else if (/promo_used|promo_closed|promo_quota/.test(insertError.message || '')) {
         // dijaga database: kode sudah terpakai (mis. di tab lain) atau harinya sudah lewat. Tidak ada kursi yang tersimpan.
         const used = /promo_used/.test(insertError.message)
@@ -263,14 +321,15 @@ export default function Checkout() {
     }
 
     saveCode(code)
-    saveBookingVenue(code, venue) // nama bioskop pilihan dicatat di browser ini untuk tiket dan riwayat
+    saveBookingVenue(code, venue) // cadangan di browser ini
+    await saveMeta(code, venue) // nama bioskop pilihan ikut tersimpan di database: tampil di perangkat lain dan di panel admin
     navigate(`/tiket/${code}`, { replace: true, state: { earned: pointsEarned(seats.length) } })
   }
 
   if (conflict) {
     return (
       <div role="alert" className="rounded-xl border-2 border-warn-line bg-warn-bg p-6">
-        <p className="text-xl font-bold tracking-tight text-warn">Kursi baru saja dipesan orang lain</p>
+        <p className="text-xl font-bold tracking-tight text-warn">Kursi baru saja diambil orang lain</p>
         <p className="mt-2 text-ink-2">Pembayaran tidak diproses. Silakan pilih kursi lain.</p>
         <Link to={`/pilih-kursi/${showtimeId}?conflict=1`} className={`${btnPrimary} mt-4`}>
           Pilih kursi lagi
@@ -382,11 +441,12 @@ export default function Checkout() {
               setStep('form')
               setFormError('')
             }}
-            onRenew={() => setPayment(newPayment(total))}
+            onRenew={startPayment}
           />
         </div>
       ) : (
       <div className="space-y-6 lg:col-start-1 lg:row-start-2">
+      {heldUntil && <HoldNote until={heldUntil} onExpire={hold} />}
       <div>
         <label htmlFor="nama" className="block text-sm font-semibold text-ink-2">Nama panggilan</label>
         <input
@@ -464,7 +524,7 @@ export default function Checkout() {
       {formError && <p role="alert" className="text-sm text-danger">{formError}</p>}
 
       <div className="flex gap-3">
-        <button type="button" onClick={() => navigate(-1)} disabled={paying} className={btnGhost}>Kembali</button>
+        <button type="button" onClick={() => { releaseSeats(); navigate(-1) }} disabled={paying} className={btnGhost}>Kembali</button>
         <button type="submit" disabled={paying} className={`${btnPrimary} flex-1`}>
           {`Lanjut bayar ${rupiah(total)}`}
         </button>

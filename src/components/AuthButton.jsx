@@ -134,6 +134,9 @@ export default function AuthButton() {
               <Link to="/riwayat" className={item}>
                 Riwayat pesanan
               </Link>
+              <Link to="/favorit" className={item}>
+                Film favorit
+              </Link>
               {admin && (
                 <Link to="/admin" className={`${item} bg-tile-lilac`}>
                   Panel admin

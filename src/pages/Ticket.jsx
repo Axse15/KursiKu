@@ -6,7 +6,9 @@ import { useAsync } from "../lib/useAsync";
 import { cinemaLabel, fmtDate, fmtTime, rupiah } from "../lib/config";
 import { sortSeats } from "../lib/seats";
 import { kelompokKelas, studioLabel } from "../lib/kursi";
-import { bookingVenue, classCinema } from "../lib/venue";
+import { classCinema } from "../lib/venue";
+import { useVenues } from "../lib/extra";
+import ShareButton from "../components/ShareButton";
 import { orderTotals } from "../lib/order";
 import { usePromoMap } from "../lib/usePromos";
 import { Empty, ErrorBox, Skeleton, btnGhost } from "../components/ui";
@@ -24,7 +26,7 @@ const fmtScan = (iso) =>
   }).format(new Date(iso));
 
 export const BOOKING_SELECT =
-  "booking_code, seat_code, customer_name, promo_code, deal_percent, points_used, created_at, showtimes(starts_at, studio, price_regular, price_premium, movies(title), cinemas(name, city))";
+  "booking_code, seat_code, customer_name, promo_code, deal_percent, points_used, created_at, showtimes(movie_id, starts_at, studio, price_regular, price_premium, movies(title), cinemas(name, city))";
 
 export default function Ticket() {
   const { code } = useParams();
@@ -71,6 +73,7 @@ export default function Ticket() {
   const scanned = live ? live.at : fetchedScan;
   const promoCode = rows?.[0]?.promo_code || null;
   const { data: promoMap } = usePromoMap();
+  const venueOf = useVenues([code]);
 
   if (error) return <ErrorBox message={error} onRetry={reload} />;
   if (loading && !rows) return <Skeleton className="h-96" />;
@@ -89,7 +92,7 @@ export default function Ticket() {
   if (promoCode && !promoMap) return <Skeleton className="h-96" />; // tunggu data promo supaya total tidak sempat tampil tanpa potongan
 
   const showtime = rows[0].showtimes;
-  const venue = bookingVenue(code); // bioskop sungguhan yang dipilih saat memesan (dicatat di browser ini), kalau ada
+  const venue = venueOf(code); // bioskop sungguhan yang dipilih saat memesan, kalau ada
   const kelasCinema = classCinema(venue, showtime.cinemas);
   const seats = sortSeats(rows.map((r) => r.seat_code));
   const promo = promoCode ? promoMap?.[promoCode] || null : null;
@@ -245,6 +248,13 @@ export default function Ticket() {
         >
           {pdfState === "busy" ? "Menyiapkan PDF…" : "Simpan PDF"}
         </button>
+        {/* kode dan QR sengaja tidak ikut: siapa pun yang memegangnya bisa masuk memakai tiket ini */}
+        <ShareButton
+          label="Ajak teman"
+          title={showtime.movies.title}
+          text={`Aku nonton ${showtime.movies.title}${venue ? ` di ${venue.name}` : ""}, ${fmtDate(showtime.starts_at)} pukul ${fmtTime(showtime.starts_at)}, kursi ${seats.join(", ")}. Ikut, yuk!`}
+          url={`/film/${showtime.movie_id}`}
+        />
         <Link to="/" className={btnGhost}>
           Pesan lagi
         </Link>

@@ -46,12 +46,12 @@ const FAQ = [
   ['Berapa kursi yang bisa dipesan sekaligus?', `Sampai ${MAX_SEATS} kursi dalam satu pesanan.`],
   ['Apa beda kursi reguler dan premium?', 'Kursi di baris belakang (A sampai C) masuk kelas premium dengan harga lebih tinggi. Nama kelas kursi mengikuti bioskop yang kamu pilih, dan namanya tercantum di tiket.'],
   ['Metode pembayaran apa saja yang tersedia?', 'QRIS, transfer bank atau mobile banking (virtual account), dan e-wallet. Pilih di halaman pembayaran.'],
-  ['Berapa lama batas waktu pembayaran?', `${MENIT} menit sejak kode pembayaran dibuat. Kalau waktunya habis, buat kode pembayaran baru. Kursimu dipastikan saat pembayaran berhasil; kalau kursinya sudah diambil orang lain lebih dulu, kamu diminta memilih kursi lain.`],
+  ['Berapa lama batas waktu pembayaran?', `${MENIT} menit sejak kode pembayaran dibuat. Kalau waktunya habis, buat kode pembayaran baru. Kursimu ditahan selama 10 menit sejak halaman pembayaran dibuka, jadi orang lain tidak bisa mengambilnya.`],
   ['Bagaimana cara memakai kode promo?', 'Lihat kode yang tersedia di halaman Promo, lalu masukkan di halaman pembayaran. Tiap kode hanya bisa dipakai sekali per akun, hanya terbuka di hari-hari tertentu, dan sebagian punya kuota total sehingga bisa habis.'],
   ['Bagaimana poin bekerja?', `Kamu mendapat ${POINTS_PER_SEAT} poin untuk setiap kursi yang dibeli. 1 poin bernilai Rp${POINT_VALUE} potongan. Poin bisa ditukar mulai ${MIN_REDEEM} poin dan menutup paling banyak setengah dari total pembayaran.`],
   ['Bagaimana cara menunjukkan tiket?', 'Buka tiketmu dari menu Riwayat dan tunjukkan kode QR-nya ke petugas di pintu masuk. Kode QR hanya berlaku sekali pindai.'],
   ['Bisakah pesanan dibatalkan?', 'Bisa, dari halaman tiket, paling lambat 2 jam sebelum film tayang dan selama tiket belum dipindai. Permintaan disetujui admin. Setelah disetujui, kursi dibebaskan dan poin yang kamu pakai dikembalikan.'],
-  ['Kenapa kursi tertentu tidak bisa dipilih?', 'Kursi itu sudah dipesan orang lain, atau bagian dari paket kursi (mis. kursi berdua dan box) yang harus dipilih bersamaan.'],
+  ['Kenapa kursi tertentu tidak bisa dipilih?', 'Kursi itu sudah dipesan, sedang dibayar orang lain, ditutup sementara, atau bagian dari paket kursi (mis. kursi berdua dan box) yang harus dipilih bersamaan.'],
 ]
 
 function Faq() {

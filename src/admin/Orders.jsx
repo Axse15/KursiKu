@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { rupiah } from "../lib/config";
 import { call, fmtDateTime, num } from "../lib/admin";
+import { useVenues } from "../lib/extra";
 import { useAsync } from "../lib/useAsync";
 import {
   Badge,
@@ -47,6 +48,7 @@ export function OrderDetail({ code, onClose, onChanged }) {
   );
   const [flash, setFlash] = useState(null);
   const [cancel, setCancel] = useState(false);
+  const venue = useVenues([code])(code); // bioskop yang dipilih pembeli
   const o = data?.order;
 
   async function undo() {
@@ -74,8 +76,9 @@ export function OrderDetail({ code, onClose, onChanged }) {
                 {o.movie_title}
               </p>
               <p className="mt-1 text-sm">
-                {o.cinema_name} · {o.studio}
+                {venue ? venue.name : o.cinema_name} · {o.studio}
               </p>
+              {venue && <p className="text-xs text-muted">Jadwal dari {o.cinema_name}</p>}
               <p className="text-sm">Tayang {fmtDateTime(o.starts_at)}</p>
               <p className="mt-1 text-sm">
                 Kursi: <b>{o.seats.join(", ")}</b>

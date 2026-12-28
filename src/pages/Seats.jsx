@@ -49,6 +49,7 @@ import {
   fieldCls,
 } from "../components/ui";
 import { SITE } from '../lib/site'
+import { seatState } from '../lib/extra'
 
 // Tamu boleh memilih kursi, tapi membayar butuh login. Dikasih tahu dari awal supaya tidak kaget di langkah berikutnya.
 function LoginNote() {
@@ -62,7 +63,7 @@ function LoginNote() {
   );
 }
 
-function Seat({ code, status, onToggle, cinema, studio, layout }) {
+function Seat({ code, status, onToggle, cinema, studio, layout, wheelchair, why }) {
   const premium = isPremium(code);
   const bundle = layout.bundleOf(code);
   // kursi dalam satu paket (mis. Sweetbox) digambar menyambung: kiri membulat, tengah rata, kanan membulat
@@ -74,9 +75,9 @@ function Seat({ code, status, onToggle, cinema, studio, layout }) {
       : idx === bundle.seats.length - 1
         ? " rounded-l-none"
         : " -mr-0.5 rounded-none border-x-0 sm:-mr-1";
-  const label = `Kursi ${code}, ${kelasKursi(cinema, code, studio).name}${bundle ? ` (satu paket ${bundle.seats.length} kursi)` : ""}, ${
+  const label = `Kursi ${code}, ${kelasKursi(cinema, code, studio).name}${wheelchair ? ", tempat kursi roda" : ""}${bundle ? ` (satu paket ${bundle.seats.length} kursi)` : ""}, ${
     status === "taken"
-      ? "sudah terjual"
+      ? why || "sudah terjual"
       : status === "selected"
         ? "dipilih"
         : "tersedia"
@@ -99,12 +100,12 @@ function Seat({ code, status, onToggle, cinema, studio, layout }) {
       onClick={() => onToggle(code)}
       className={`flex h-6 w-6 items-center justify-center border-2 text-[10px] font-medium transition-colors sm:h-8 sm:w-8 sm:text-xs ${styles[status]}${join}`}
     >
-      {status === "taken" ? "✕" : status === "selected" ? "✓" : code.slice(1)}
+      {status === "taken" ? (why ? "–" : "✕") : status === "selected" ? "✓" : wheelchair ? "♿\uFE0E" : code.slice(1)}
     </button>
   );
 }
 
-function Legend({ layout }) {
+function Legend({ layout, extra }) {
   const nama = namaTingkat(layout);
   const item = "flex items-center gap-2 text-xs text-muted";
   const box =
@@ -145,6 +146,18 @@ function Legend({ layout }) {
         <span className={`${box} border-line bg-raised text-faint`}>✕</span>
         Terjual
       </li>
+      {(extra.held.length > 0 || extra.closed.length > 0) && (
+        <li className={item}>
+          <span className={`${box} border-line bg-raised text-faint`}>–</span>
+          Sedang dibayar orang lain atau ditutup
+        </li>
+      )}
+      {extra.wheelchair.length > 0 && (
+        <li className={item}>
+          <span className={`${box} border-field bg-panel`}>{"♿\uFE0E"}</span>
+          Tempat kursi roda
+        </li>
+      )}
     </ul>
   );
 }
@@ -164,13 +177,17 @@ export default function Seats() {
         .maybeSingle(),
     );
     if (!showtime) return null;
-    const rows = unwrap(
-      await supabase
+    const [rows, extra] = await Promise.all([
+      supabase
         .from("bookings")
         .select("seat_code")
-        .eq("showtime_id", showtimeId),
-    );
-    return { showtime, taken: new Set(rows.map((r) => r.seat_code)) };
+        .eq("showtime_id", showtimeId)
+        .then(unwrap),
+      seatState(showtimeId),
+    ]);
+    const sold = new Set(rows.map((r) => r.seat_code));
+    // taken = semua yang tidak bisa dipilih: terjual, sedang ditahan pembeli lain (10 menit), atau ditutup admin
+    return { showtime, sold, extra, taken: new Set([...sold, ...extra.held, ...extra.closed]) };
   }, [showtimeId]);
 
   const [selected, setSelected] = useState([]);
@@ -190,7 +207,7 @@ export default function Seats() {
     const lost = selected.filter((c) => gone.has(c));
     if (lost.length > 0) {
       setSelected((sel) => sel.filter((c) => !gone.has(c)));
-      setNotice(`Kursi ${lost.join(", ")} baru saja dipesan orang lain.`);
+      setNotice(`Kursi ${lost.join(", ")} baru saja diambil orang lain.`);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data]);
@@ -230,7 +247,16 @@ export default function Seats() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [showtimeId]);
 
-  if (error) return <ErrorBox message={error} onRetry={reload} />;
+  // kursi yang sedang ditahan pembeli lain tidak dikirim lewat Realtime: segarkan tiap 15 detik selama halaman terlihat
+  useEffect(() => {
+    const t = setInterval(() => {
+      if (!document.hidden) reload();
+    }, 15000);
+    return () => clearInterval(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [showtimeId]);
+
+  if (error && !data) return <ErrorBox message={error} onRetry={reload} />;
   if (loading && !data) return <Skeleton className="h-96" />;
   if (!data) {
     return (
@@ -242,7 +268,7 @@ export default function Seats() {
     );
   }
 
-  const { showtime, taken: soldSeats } = data;
+  const { showtime, taken: soldSeats, sold, extra } = data;
   const kelasCinema = classCinema(venue, showtime.cinemas); // nama kelas kursi mengikuti bioskop pilihan
   const layout = kelasBioskop(kelasCinema, showtime.studio);
   const taken = kursiTerkunci(layout, soldSeats); // terjual + sisa paket yang kursinya sudah ada yang terjual
@@ -270,7 +296,11 @@ export default function Seats() {
     }
     setSelected(sortSeats([...selected, ...group]));
     setNotice(
-      bundle ? `${bundle.name}: kursi ${group.join(", ")} dijual satu paket.` : "",
+      bundle
+        ? `${bundle.name}: kursi ${group.join(", ")} dijual satu paket.`
+        : extra.wheelchair.includes(code)
+          ? `Kursi ${code} adalah tempat untuk pengguna kursi roda. Pilih kursi lain kalau kamu tidak membutuhkannya.`
+          : "",
     );
   }
 
@@ -284,7 +314,7 @@ export default function Seats() {
       setNotice(`Maksimal ${MAX_SEATS} kursi per pesanan.`);
       return;
     }
-    const result = findBestSeats(n, new Set([...taken, ...kursiPaket(layout)])); // kursi paket tidak ikut dipilihkan otomatis
+    const result = findBestSeats(n, new Set([...taken, ...kursiPaket(layout), ...extra.wheelchair])); // kursi paket tidak ikut dipilihkan otomatis
     if (!result) {
       setNotice(
         `Tidak ada ${n} kursi berdampingan yang tersedia. Coba jumlah yang lebih kecil.`,
@@ -317,9 +347,9 @@ export default function Seats() {
       );
       return;
     }
-    const sold = codes.filter((c) => taken.has(c));
-    if (sold.length > 0) {
-      setNotice(`Kursi ${sortSeats(sold).join(", ")} sudah terjual.`);
+    const gone = codes.filter((c) => taken.has(c));
+    if (gone.length > 0) {
+      setNotice(`Kursi ${sortSeats(gone).join(", ")} tidak tersedia.`);
       return;
     }
     const all = lengkapiPaket(layout, codes); // kursi paket ikut dipilih lengkap
@@ -459,6 +489,8 @@ export default function Seats() {
                             cinema={kelasCinema}
                             studio={showtime.studio}
                             layout={layout}
+                            wheelchair={extra.wheelchair.includes(code)}
+                            why={extra.closed.includes(code) ? "ditutup" : extra.held.includes(code) && !sold.has(code) ? "sedang dibayar orang lain" : ""}
                           />
                           {AISLE_AFTER.includes(col) && (
                             <span
@@ -473,7 +505,7 @@ export default function Seats() {
                 ))}
               </div>
             </div>
-            <Legend layout={layout} />
+            <Legend layout={layout} extra={extra} />
             <p className="tnum mt-2 text-center text-xs text-faint">
               {namaTingkat(layout).reguler}{" "}
               {pct > 0 && <s>{rupiah(showtime.price_regular)}</s>}{" "}

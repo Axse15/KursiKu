@@ -9,6 +9,7 @@ import { useRanking } from '../lib/useRanking'
 import { fmtReleaseShort, untilLabel } from '../lib/release'
 import Banner from '../components/Banner'
 import MovieCard from '../components/MovieCard'
+import ForYou, { ReleasedNotice } from '../components/ForYou'
 import PromoStrip from '../components/PromoStrip'
 import { Chip, Empty, ErrorBox, Poster, SectionTitle, Skeleton } from '../components/ui'
 
@@ -50,7 +51,7 @@ function TopSellers({ ranking }) {
         <Poster movie={best.movie} showMeta={false} compact className="aspect-[2/3] w-24 shrink-0 rounded-lg shadow-nb sm:w-28" />
         <div className="min-w-0 self-center">
           <h2 id="terlaris-home" className="text-sm font-bold text-ink-2">
-            Rekomendasi untukmu
+            Paling laris saat ini
           </h2>
           <Link to={`/film/${best.movie.id}`} className="mt-1 block font-display text-2xl font-extrabold leading-tight tracking-tight hover:underline sm:text-3xl">
             {best.movie.title}
@@ -270,6 +271,8 @@ export default function Home() {
         soonCount={upcoming.length}
       />
 
+      <ReleasedNotice movies={data.movies} next={next} info={info} />
+
       {/* banner besar di kiri, dua petak pintu masuk bertumpuk di kanan */}
       <div className="grid gap-4 lg:grid-cols-12 lg:gap-5">
         <div className="min-w-0 lg:col-span-8">
@@ -342,7 +345,9 @@ export default function Home() {
         )}
       </section>
 
-      {/* 4. rekomendasi + peringkat */}
+      <ForYou movies={data.movies} nowShowing={nowShowing} card={card} />
+
+      {/* 4. film terlaris + peringkat */}
       <TopSellers ranking={ranking} />
     </div>
   )

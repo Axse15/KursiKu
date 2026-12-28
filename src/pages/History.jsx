@@ -7,7 +7,8 @@ import { getCodes } from "../lib/booking";
 import { cinemaLabel, fmtDate, fmtTime, fmtWhen } from "../lib/config";
 import { sortSeats } from "../lib/seats";
 import { kelompokKelas, studioLabel } from "../lib/kursi";
-import { bookingVenue, classCinema } from "../lib/venue";
+import { classCinema } from "../lib/venue";
+import { useVenues } from "../lib/extra";
 import {
   Chip,
   Empty,
@@ -97,7 +98,8 @@ export default function History() {
     return () => window.removeEventListener(SCAN_EVENT, onScan);
   }, []);
   const scannedOf = (o) => (o.code in live ? live[o.code] : o.scannedAt);
-  const venueOf = (o) => bookingVenue(o.code); // bioskop sungguhan pilihan saat memesan (dicatat di browser ini)
+  const venueByCode = useVenues((orders || []).map((o) => o.code));
+  const venueOf = (o) => venueByCode(o.code); // bioskop sungguhan pilihan saat memesan
 
   let content;
   if (error) content = <ErrorBox message={error} onRetry={reload} />;

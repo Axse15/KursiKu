@@ -35,6 +35,7 @@ import ScrollProgress from "./components/ScrollProgress";
 import Footer from "./components/Footer";
 import { SITE } from "./lib/site";
 import Info from "./pages/Info";
+import Favorites from "./pages/Favorites";
 
 // Panel admin dimuat hanya saat dibuka, supaya pembeli biasa tidak ikut mengunduh kodenya.
 const AdminApp = lazy(() => import("./admin/AdminApp"));
@@ -122,6 +123,7 @@ const WIDE = [
   "/cari",
   "/terlaris",
   "/promo",
+  "/favorit",
 ];
 // halaman alur pesan: menu bawah disembunyikan supaya tidak bertabrakan dengan tombol lanjut di bagian bawah
 const FLOW = ["/pilih-kursi", "/checkout", "/tiket"];
@@ -353,6 +355,7 @@ export default function App() {
                   }
                 />
                 <Route path="/profil" element={<Profile />} />
+                <Route path="/favorit" element={<Favorites />} />
                 <Route path="/promo" element={<Promo />} />
                 <Route path="/terlaris" element={<Terlaris />} />
                 <Route

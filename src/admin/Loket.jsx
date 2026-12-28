@@ -12,6 +12,7 @@ import { CITIES, SHARE_REAL, fmtKm, hash100, haversineKm, realKey, saveRealCinem
 import { useRealCinemas } from "../lib/useRealCinemas";
 import { isPremium, seatCode, seatPrice, sortSeats } from "../lib/seats";
 import { kelasBioskop, kelasKursi, kursiTerkunci, lengkapiPaket, namaTingkat } from "../lib/kursi";
+import { saveMeta, seatState as fetchSeatState } from "../lib/extra";
 import { Empty, ErrorBox, Field, Flash, Page, Skeleton, btnGhost, btnPrimary, cardFlat, inputCls } from "./kit";
 
 // Penjualan di loket: kasir menjual kursi lewat panel admin ini. Kursinya disimpan di tabel pesanan YANG SAMA
@@ -55,20 +56,55 @@ function SeatBtn({ code, state, onToggle, cinema, studio, layout }) {
     free: "border-field bg-panel text-ink-2 hover:bg-raised",
     selected: "border-edge bg-accent font-bold text-on-accent",
     online: "cursor-not-allowed border-line bg-raised text-faint",
+    off: "cursor-not-allowed border-line bg-raised text-faint",
     loket: "cursor-not-allowed border-edge bg-tile-yellow font-bold text-ink",
   };
-  const text = { free: "tersedia", selected: "dipilih", online: "sudah terjual online", loket: "sudah terjual di loket" }[state];
+  const text = { free: "tersedia", selected: "dipilih", online: "sudah terjual online", off: "sedang dibayar online atau ditutup", loket: "sudah terjual di loket" }[state];
   return (
     <button
       type="button"
       aria-label={`Kursi ${code}, ${kelasKursi(cinema, code, studio).name}${bundle ? ` (paket ${bundle.seats.length} kursi)` : ""}, ${text}`}
       aria-pressed={state === "selected"}
-      disabled={state === "online" || state === "loket"}
+      disabled={state === "online" || state === "loket" || state === "off"}
       onClick={() => onToggle(code)}
       className={`flex h-8 w-8 items-center justify-center border-2 text-[11px] font-semibold transition-colors sm:h-10 sm:w-10 sm:text-xs ${shape} ${styles[state]}`}
     >
-      {state === "online" ? "✕" : state === "loket" ? "L" : state === "selected" ? "✓" : code.slice(1)}
+      {state === "off" ? "–" : state === "online" ? "✕" : state === "loket" ? "L" : state === "selected" ? "✓" : code.slice(1)}
     </button>
+  );
+}
+
+const PAY = [["tunai", "Tunai"], ["qris", "QRIS"], ["debit", "Kartu debit"], ["transfer", "Transfer"], ["ewallet", "E-wallet"]];
+const PAY_NAME = Object.fromEntries(PAY);
+
+// Uang masuk di loket pada satu hari, per cara bayar. Pesanan yang dibatalkan otomatis tidak terhitung.
+function Recap({ tick }) {
+  const [date, setDate] = useState(() => dayKey(new Date()));
+  const { data, error } = useAsync(() => call("admin_loket_recap", { p_day: date }), [date, tick]);
+  if (error) return null;
+  const sum = (k) => (data || []).reduce((n, r) => n + Number(r[k]), 0);
+  return (
+    <section aria-labelledby="rekap-judul" className={`${cardFlat} mt-5 p-4 sm:p-5`}>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 id="rekap-judul" className="font-display text-lg font-extrabold">Rekap kasir</h2>
+        <input type="date" aria-label="Tanggal rekap" value={date} max={dayKey(new Date())} onChange={(e) => e.target.value && setDate(e.target.value)} className={`${inputCls} max-w-44`} />
+      </div>
+      {data?.length === 0 && <p className="mt-2 text-sm text-muted">Belum ada penjualan loket pada tanggal ini.</p>}
+      {data?.length > 0 && (
+        <dl className="mt-3 space-y-1.5 text-sm">
+          {data.map((r) => (
+            <div key={r.method} className="flex justify-between gap-3">
+              <dt>{PAY_NAME[r.method] || "Belum dicatat"} <span className="text-muted">({r.seats} tiket)</span></dt>
+              <dd className="tnum font-bold">{rupiah(Number(r.total))}</dd>
+            </div>
+          ))}
+          <div className="flex justify-between gap-3 border-t-2 border-line-strong pt-2 text-base font-extrabold">
+            <dt>Total ({sum("seats")} tiket)</dt>
+            <dd className="tnum">{rupiah(sum("total"))}</dd>
+          </div>
+        </dl>
+      )}
+    </section>
   );
 }
 
@@ -92,6 +128,7 @@ function Legend({ layout }) {
       <li className="flex items-center gap-1.5"><span className={`${dot} border-field bg-panel`}>1</span>Tersedia</li>
       <li className="flex items-center gap-1.5"><span className={`${dot} border-edge bg-accent text-on-accent`}>✓</span>Dipilih</li>
       <li className="flex items-center gap-1.5"><span className={`${dot} border-line bg-raised text-faint`}>✕</span>Terjual online</li>
+      <li className="flex items-center gap-1.5"><span className={`${dot} border-line bg-raised text-faint`}>–</span>Sedang dibayar online atau ditutup</li>
       <li className="flex items-center gap-1.5"><span className={`${dot} border-edge bg-tile-yellow font-bold`}>L</span>Terjual di loket</li>
       <li className="flex items-center gap-1.5"><span className={`${dot} rounded-t-lg border-field bg-panel`}>1</span>{namaTingkat(layout).premium} (baris {PREMIUM_ROWS[0]}-{PREMIUM_ROWS[PREMIUM_ROWS.length - 1]}){layout.bundles.length > 0 && `; ${layout.bundles[0].name} = paket ${layout.bundles[0].seats.length} kursi`}</li>
     </ul>
@@ -108,6 +145,8 @@ export default function Loket() {
   const [showAllCinemas, setShowAllCinemas] = useState(false);
   const [selected, setSelected] = useState([]);
   const [buyer, setBuyer] = useState("");
+  const [pay, setPay] = useState("tunai");
+  const [recapTick, setRecapTick] = useState(0);
   const [busy, setBusy] = useState(false);
   const [flash, setFlash] = useState(null);
   const [sold, setSold] = useState(null); // { code, seats, total }
@@ -181,7 +220,8 @@ export default function Loket() {
     try {
       const showtime = unwrap(await supabase.from("showtimes").select("*").eq("id", showtimeId).maybeSingle());
       const rows = unwrap(await supabase.from("bookings").select("seat_code, customer_name").eq("showtime_id", showtimeId));
-      setSeatState({ loading: false, error: "", showtime, taken: new Map(rows.map((r) => [r.seat_code, isLoket(r.customer_name) ? "loket" : "online"])) });
+      const extra = await fetchSeatState(showtimeId); // ditahan pembeli online yang sedang membayar, atau ditutup
+      setSeatState({ loading: false, error: "", showtime, taken: new Map([...[...extra.held, ...extra.closed].map((c) => [c, "off"]), ...rows.map((r) => [r.seat_code, isLoket(r.customer_name) ? "loket" : "online"])]) });
     } catch (e) {
       setSeatState((s) => ({ ...s, loading: false, error: e.message }));
     }
@@ -231,8 +271,8 @@ export default function Loket() {
     const { error } = await supabase.from("bookings").insert(rows);
     setBusy(false);
     if (error) {
-      if (error.code === "23505") {
-        setFlash({ kind: "err", text: "Ada kursi yang baru saja terjual (online atau di loket lain). Tidak ada yang tersimpan. Denah diperbarui, pilih kursi lain." });
+      if (error.code === "23505" || /seat_held|seat_closed/.test(error.message || "")) {
+        setFlash({ kind: "err", text: "Ada kursi yang baru saja terjual, sedang dibayar pembeli online, atau ditutup. Tidak ada yang tersimpan. Denah diperbarui, pilih kursi lain." });
         setSelected([]);
         load();
       } else if (error.code === "42501") {
@@ -242,6 +282,8 @@ export default function Loket() {
       }
       return;
     }
+    await saveMeta(code, picked ? { name: picked.cinema_name, brand: picked.cinema_brand || null } : null, pay);
+    setRecapTick((n) => n + 1);
     setSold({ code, seats: chosen, total });
     setSelected([]);
     setBuyer("");
@@ -251,7 +293,10 @@ export default function Loket() {
   const counts = useMemo(() => {
     let online = 0;
     let loket = 0;
-    for (const v of taken.values()) v === "loket" ? loket++ : online++;
+    for (const v of taken.values()) {
+      if (v === "loket") loket++;
+      else if (v === "online") online++;
+    }
     return { online, loket, free: ROWS.length * COLS - taken.size };
   }, [taken]);
 
@@ -451,6 +496,11 @@ export default function Loket() {
                 <Field label="Nama pembeli (opsional)" hint='Tercatat sebagai "Loket: nama".'>
                   <input value={buyer} onChange={(e) => setBuyer(e.target.value)} maxLength={22} className={inputCls} />
                 </Field>
+                <Field label="Dibayar dengan">
+                  <select value={pay} onChange={(e) => setPay(e.target.value)} className={inputCls}>
+                    {PAY.map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                  </select>
+                </Field>
                 <div className="flex items-end justify-between border-t-2 border-dashed border-line-strong pt-3">
                   <span className="text-sm font-bold text-ink-2">Total</span>
                   <span className="tnum font-display text-2xl font-extrabold">{rupiah(total)}</span>
@@ -458,7 +508,7 @@ export default function Loket() {
                 <button type="button" onClick={sell} disabled={busy || chosen.length === 0} className={`${btnPrimary} w-full`}>
                   {busy ? "Menyimpan…" : `Jual ${chosen.length || ""} tiket`.replace("  ", " ")}
                 </button>
-                <p className="text-xs text-muted">Pembayaran di loket dicatat manual. Tidak ada diskon film, promo, atau poin.</p>
+                <p className="text-xs text-muted">Terima uangnya dulu, baru tekan Jual. Tidak ada diskon film, promo, atau poin.</p>
                 {sold && (
                   <div role="status" className="rounded-xl border-2 border-edge bg-tile-green p-3 text-sm">
                     <p className="font-extrabold">Terjual: {sold.seats.join(", ")}</p>
@@ -475,6 +525,7 @@ export default function Loket() {
           )}
         </section>
       )}
+      <Recap tick={recapTick} />
     </Page>
   );
 }

@@ -22,7 +22,8 @@ import {
   inputCls,
   td,
   th,
-} from "./kit";
+} from "./kit";
+import BlockUser from "./BlockUser";
 
 const LIMIT = 25;
 const KIND = {
@@ -174,6 +175,8 @@ function UserDetail({ id, onClose, onChanged }) {
             </button>
           </form>
 
+          {!u.is_admin && <BlockUser id={id} onFlash={setFlash} />}
+
           <div className="grid gap-5 lg:grid-cols-2">
             <div>
               <h3 className="mb-2 text-sm font-bold text-ink-2">

@@ -17,8 +17,13 @@ import NearbyCinemas from '../components/NearbyCinemas'
 import ReleaseTag from '../components/ReleaseTag'
 import TrailerModal, { isValidYoutubeKey } from '../components/TrailerModal'
 import AgeBadge from '../components/AgeBadge'
+import Reviews from '../components/Reviews'
+import ShareButton from '../components/ShareButton'
+import WatchButton from '../components/WatchButton'
 import { Backdrop, Chip, Empty, ErrorBox, Poster, SectionTitle, Skeleton, Sticker } from '../components/ui'
 import { SITE } from '../lib/site'
+
+const HERO_BTN = 'inline-flex min-h-11 items-center rounded-xl border-2 border-white bg-black/50 px-4 text-sm font-bold text-white hover:bg-black/80 disabled:opacity-60'
 
 export default function Movie() {
   const { id } = useParams()
@@ -172,14 +177,23 @@ export default function Movie() {
               )}
             </p>
             <p className="mt-4 hidden max-w-2xl leading-relaxed text-white/90 sm:line-clamp-4 sm:block">{movie.synopsis}</p>
-            {isValidYoutubeKey(movie.trailer_key) && (
-              <button type="button" onClick={() => setTrailerOpen(true)} className="nb-lift mt-5 inline-flex min-h-11 items-center gap-2 rounded-xl border-2 border-white bg-white px-5 text-sm font-bold text-black">
-                ▶ Tonton trailer
-              </button>
-            )}
           </div>
         </div>
         <p className="relative mt-4 text-sm leading-relaxed text-white/90 sm:hidden">{movie.synopsis}</p>
+        <div className="relative mt-5 flex flex-wrap gap-2.5">
+          {isValidYoutubeKey(movie.trailer_key) && (
+            <button type="button" onClick={() => setTrailerOpen(true)} className="nb-lift inline-flex min-h-11 items-center gap-2 rounded-xl border-2 border-white bg-white px-5 text-sm font-bold text-black">
+              ▶ Tonton trailer
+            </button>
+          )}
+          <WatchButton movieId={movie.id} soon={soon} className={HERO_BTN} />
+          <ShareButton
+            title={movie.title}
+            text={soon ? `${movie.title} segera tayang. Lihat di KursiKu:` : `Nonton ${movie.title}, yuk! Jadwal dan tiketnya di KursiKu:`}
+            url={`/film/${movie.id}`}
+            className={HERO_BTN}
+          />
+        </div>
       </div>
 
       {trailerOpen && (
@@ -335,6 +349,7 @@ export default function Movie() {
           )}
 
           <Cast movie={movie} />
+          {!soon && <Reviews movieId={movie.id} />}
         </div>
 
         <aside aria-label="Keterangan film" className="min-w-0 space-y-5 lg:sticky lg:top-24 lg:col-span-4">
